@@ -57,6 +57,13 @@ Done on a Mac, with the test program in [`firmware/bringup_test.py`](firmware/br
 - **UV not yet verified.** UV read 0 indoors at night, which is expected but proves nothing. It needs daylight or a 365 nm torch.
 - **Battery and cable.** With the battery connected the board kept running, and the Mac read serial data and wrote to the `CIRCUITPY` drive over the cable in use. Jiesen reports this was the magnetic cable. The Raspberry Pi has not been tried yet, and battery life has not been measured.
 
+## Dock and battery log, November 29, 2026
+
+- **How the sunflower takes data.** The sunflower code ([Yuge-225/D-Light](https://github.com/Yuge-225/D-Light)) accepts badge data only as an HTTP POST to `/api/sync`, with `t`, `lux` and `uvi` per sample. It does not read the JSON Lines files described in [`data-format.md`](data-format.md). The bridge in [`dock/`](dock/README.md) reads the docked badge and makes that POST.
+- **Battery life is about 5.7 hours, not two weeks.** The badge ran on battery from November 16 with the logging firmware. It stored 340 one-minute records before the battery fell under the firmware's 3.35 V stop. The low-battery flag (under 3.50 V) came on after 290 minutes. The battery gauge read about 92% at the start. That is roughly 55 mA on average, so the board is not really sleeping between samples. The cause has not been found.
+- **Charging.** With the magnetic cable back on, the gauge rose from 3.650 V to 3.656 V in about a minute.
+- **Bridge.** Read the 350 records from the real badge on a Mac. Details and what is not tested yet are in [`dock/README.md`](dock/README.md).
+
 ## Still open
 
 Firmware and data design: sampling and storage on the badge, the data format, the docking protocol, how demo mode compresses time, and the receiver on the Pi.
