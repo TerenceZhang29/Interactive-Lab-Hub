@@ -17,6 +17,11 @@
     --leaf: #4f9a3c;
     --bad: #c2563b;
     --night: #232a4a;
+    --water: #4a97d8;
+    --water-ink: #2a6aa3;
+    --ok-ink: #3b7a2b;
+    --warn-ink: #95560a;
+    --bad-ink: #a8402a;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; }
@@ -129,6 +134,39 @@
   .chat .you { align-self: flex-end; background: #f1e7cf; border-bottom-right-radius: 4px; }
   .chat .fl { align-self: flex-start; background: #fff3c4; border: 1px solid #f3d98a; border-bottom-left-radius: 4px; }
   .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  /* ---------- care ---------- */
+  .care { display: grid; grid-template-columns: 1.15fr 1fr; gap: 22px; }
+  @media (max-width: 700px) { .care { grid-template-columns: 1fr; } }
+  .care .big { color: var(--water-ink); }
+  .care .word { font: 600 14px var(--mono); color: var(--muted); margin-left: 6px; }
+  .gauge { position: relative; height: 16px; border-radius: 99px; background: #f1e7cf; margin: 12px 0 4px; }
+  .gauge .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--water); transition: width .8s; }
+  .gauge .band { position: absolute; top: -4px; bottom: -4px; border: 2px solid var(--leaf); border-radius: 6px; }
+  .gauge-axis { position: relative; height: 16px; font: 11px var(--mono); color: var(--muted); }
+  .gauge-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .gauge-axis span:first-child { transform: none; }
+  .gauge-axis span:last-child { transform: translateX(-100%); }
+  .gauge-axis .ideal { color: var(--ok-ink); font-weight: 600; }
+  .soil-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; font: 13px var(--mono); }
+  .soil-row .meter { flex: 1; margin: 0; height: 8px; }
+  .soil-row .meter i { background: var(--leaf); }
+  .soil-row.tired .meter i { background: var(--bad); }
+  .soil-row.tired b { color: var(--bad-ink); }
+  .care-warn { margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: #fbe7df; color: var(--bad-ink); font-size: 13px; }
+  .care-warn:empty { display: none; }
+  .care-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+  .care-actions .stepper { margin: 0; }
+  .care-actions .val { font-size: 18px; min-width: 70px; }
+  .care-actions .after { font: 12px var(--mono); color: var(--muted); min-width: 64px; }
+  .action:disabled { opacity: .5; cursor: progress; }
+  .action:focus-visible, .stepper button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .care-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .care-log li { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+  .care-log li:first-child { border-top: 0; }
+  .care-log time { font: 12px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .care-log .what small { display: block; color: var(--muted); font-size: 12px; }
+  .care-log .out { font: 600 12px var(--mono); }
+  .tone-good { color: var(--ok-ink); } .tone-warn { color: var(--warn-ink); } .tone-bad { color: var(--bad-ink); }
   .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 9px 16px; border-radius: 10px; font: 13px var(--mono); opacity: 0; transition: opacity .3s; pointer-events: none; }
   .toast.show { opacity: .92; }
 </style>
@@ -198,6 +236,34 @@
       <div class="note" id="healthNote" style="margin-top:10px"></div>
     </div>
 
+    <div class="card wide" id="careCard" hidden>
+      <h2>Water &amp; soil</h2>
+      <div class="care">
+        <div>
+          <div class="big" id="moist">50<small>%</small><span class="word" id="moistWord"></span></div>
+          <div class="gauge" aria-hidden="true"><div class="band" id="band"></div><div class="fill" id="moistBar"></div></div>
+          <div class="gauge-axis" id="gaugeAxis"></div>
+          <div class="soil-row" id="soilRow"><b>soil</b><div class="meter"><i id="soilBar"></i></div><span id="soilVal"></span></div>
+          <div class="care-warn" id="careWarn" role="status"></div>
+          <div class="care-actions">
+            <div class="stepper">
+              <button id="mlMinus" aria-label="Less water">−</button>
+              <div class="val" id="mlVal">100 ml</div>
+              <button id="mlPlus" aria-label="More water">+</button>
+            </div>
+            <span class="after" id="mlAfter"></span>
+            <button class="action primary" id="cWater">Pour</button>
+            <button class="action" id="cSoil">New soil</button>
+            <button class="action" id="cPet">Pet</button>
+          </div>
+          <div class="note" style="margin-top:8px">Or use the joystick on jarvis: circle it clockwise to add water, press to pour.</div>
+        </div>
+        <div>
+          <ul class="care-log" id="careLog"></ul>
+        </div>
+      </div>
+    </div>
+
     <div class="card wide">
       <h2>Today, hour by hour <span style="text-transform:none;letter-spacing:0">· press replay on the flower</span></h2>
       <div class="hours" id="hours"></div>
@@ -228,6 +294,7 @@
         <button class="action" data-demo="joy">✦ Joy</button>
         <button class="action" id="dWeek">Fill last week</button>
         <button class="action" id="dReset">Clear promises</button>
+        <button class="action" id="dCare">Reset pot</button>
       </div>
       <div class="note" id="demoNote" style="margin-top:8px">Sunny, Dark and Joy are the same as the badge's long press: the physical flower acts them out and this page follows. Fill last week writes 6 made-up days before today (demo folder only).</div>
     </div>
@@ -255,6 +322,8 @@ async function poll() {
         if (e.type === 'feed' && e.date === s.today) startFeed(e.sun_minutes);
         else if (e.type === 'feed') toast(`New data for ${e.date}: ${e.sun_minutes} bright minutes`);
         if (e.type === 'chat') { $('speech').textContent = e.answer; petUntil = performance.now() + 3000; setTimeout(() => { petUntil = 0; render(); }, 3000); }
+        if (e.type === 'care') startCare(e);
+        if (e.type === 'care_reset') toast('Pot reset: half-wet, fresh soil');
         if (e.type === 'joy') { petUntil = performance.now() + 4000; $('speech').textContent = 'SUNSHINE!! ✦'; setTimeout(() => { petUntil = 0; render(); }, 4000); }
       }
     }
@@ -280,6 +349,9 @@ const ALL_ACH = [
   ['streak_3', '3-Day Streak', 'Hit your goal 3 days in a row'],
   ['first_bloom', 'First Bloom', 'Grew into a full sunflower'],
   ['debt_free', 'Debt Free', 'Paid back all your sunlight debt'],
+  ['green_thumb', 'Green Thumb', 'Watered just right 5 times'],
+  ['fresh_start', 'Fresh Start', 'Changed tired soil'],
+  ['gentle_hands', 'Gentle Hands', 'Petted the flower on 3 days'],
 ];
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
@@ -344,14 +416,74 @@ function render() {
   if (S.chats && S.chats.length) $('chat').innerHTML = S.chats.map(c =>
     `<div class="you">${esc(c.heard)}</div><div class="fl">🌻 ${esc(c.answer)}</div>`).join('');
 
+  renderCare();
+
   // Achievements
   const got = new Set(S.achievements.map(a => a.id));
   $('ach').innerHTML = ALL_ACH.map(([id, n, d]) => `<div class="${got.has(id) ? 'got' : ''}"><b>${got.has(id) ? '★ ' : '☆ '}${n}</b><small>${d}</small></div>`).join('');
 
   $('lcd').classList.toggle('night', !!S.is_night && !replay);
-  if (!replay && !feed && !petUntil) $('speech').textContent = S.message;
+  if (!replay && !feed && !petUntil && !care) $('speech').textContent = S.message;
   if (statsOpen) renderOverlay();
 }
+
+// ---------------------------------------------------------------------------
+// Care: water, soil, petting (care.py decides; jarvis or these buttons ask)
+// ---------------------------------------------------------------------------
+const CARE_OUT = {
+  just_right: ['just right', 'good'], too_little: ['too little', 'warn'], too_much: ['too much', 'warn'],
+  drowning: ['drowning', 'bad'], fresh: ['fresh', 'good'], wasted: ['not needed', 'warn'],
+  delighted: ['delighted', 'good'], hint_dry: ['thirsty', 'warn'], hint_soggy: ['soggy', 'warn'],
+  hint_soil: ['tired soil', 'warn'], hint_sad: ['needs sun', 'warn'], refused: ['sulking', 'bad'], enough: ['enough!', 'warn'],
+};
+let pourMl = 100, careBusy = false;
+const hhmm = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
+
+function renderCare() {
+  const c = S && S.care;
+  $('careCard').hidden = !c;
+  if (!c) return;
+  $('moist').innerHTML = `${c.moisture}<small>%</small><span class="word">${c.moisture_word}</span>`;
+  $('moistBar').style.width = c.moisture + '%';
+  const [lo, hi] = c.ideal;
+  $('band').style.left = lo + '%'; $('band').style.width = (hi - lo) + '%';
+  $('gaugeAxis').innerHTML = `<span style="left:0">dry</span><span class="ideal" style="left:${(lo + hi) / 2}%">ideal ${lo}–${hi}%</span><span style="left:100%">full</span>`;
+  $('soilRow').classList.toggle('tired', c.flags.tired_soil);
+  $('soilBar').style.width = c.soil + '%';
+  $('soilVal').textContent = c.soil + '%' + (c.flags.tired_soil ? ' tired' : '');
+  $('careWarn').textContent = c.flags.soggy ? `Waterlogged: no water for ${c.soggy_hours_left} more hours.`
+    : c.flags.bone_dry ? 'Bone dry: the flower needs water now.'
+    : c.flags.tired_soil ? 'The soil is worn out. Give it new soil.' : '';
+  renderPour();
+  $('careLog').innerHTML = c.log.length ? c.log.map(e => {
+    const [word, tone] = CARE_OUT[e.outcome] || [e.outcome, 'warn'];
+    const what = e.action === 'water' ? `Watered ${e.ml} ml` : e.action === 'soil' ? 'New soil' : 'Petted';
+    return `<li><time>${hhmm(e.at)}</time><span class="what">${what}<small>pot ${e.moisture}% after</small></span><span class="out tone-${tone}">${word}</span></li>`;
+  }).join('') : '<li class="empty">Nothing yet. Water it from jarvis or here.</li>';
+}
+function renderPour() {
+  const c = S && S.care; if (!c) return;
+  $('mlVal').textContent = pourMl + ' ml';
+  const after = c.moisture + pourMl * 100 / c.pot_ml;
+  $('mlAfter').textContent = `→ ${Math.min(100, Math.round(after))}%${after > 100 ? '+' : ''}`;
+  $('mlAfter').className = 'after ' + (after > 100 ? 'tone-bad' : after >= c.ideal[0] && after <= c.ideal[1] ? 'tone-good' : '');
+}
+async function careDo(action, ml) {
+  if (careBusy || MOCK) { if (MOCK) toast('Care runs on the Pi, not in the preview'); return; }
+  careBusy = true; document.querySelectorAll('.care-actions .action').forEach(b => b.disabled = true);
+  try {
+    const r = await post('api/care', ml ? {action, ml, source: 'page'} : {action, source: 'page'});
+    if (!r.ok) toast(r.error || 'That did not work');
+    else if (!r.flower_moved) toast('Saved. The physical flower is not connected, so it did not move.');
+    await poll();
+  } catch (e) { toast('Cannot reach the Pi'); }
+  careBusy = false; document.querySelectorAll('.care-actions .action').forEach(b => b.disabled = false);
+}
+$('mlMinus').onclick = () => { pourMl = Math.max(20, pourMl - 20); renderPour(); };
+$('mlPlus').onclick = () => { pourMl = Math.min(400, pourMl + 20); renderPour(); };
+$('cWater').onclick = () => careDo('water', pourMl);
+$('cSoil').onclick = () => careDo('soil');
+$('cPet').onclick = () => careDo('pet');
 
 // ---------------------------------------------------------------------------
 // Pixel flower
@@ -367,6 +499,7 @@ const PALETTE = {
   wilting:  {petal: '#a99a7a', petal2: '#8a7b5f', stem: '#86855a', leaf: '#97926a'},
 };
 
+let care = null;   // the care animation playing: {kind, outcome, start}
 let feed = null, replay = null, petUntil = 0, statsOpen = false, tick = 0, headX = 32, headY = 44;
 
 function lerpColor(a, b, t) {
@@ -393,7 +526,9 @@ function draw() {
   $('lcd').style.background = bg;
 
   const petting = now < petUntil;
-  if (feed || petting || (replay && energy > 0.5)) mood = 'happy';
+  const caring = care && now - care.start < 3200;
+  if (caring && care.tone === 'bad') mood = 'sad';
+  else if (feed || petting || (replay && energy > 0.5) || (caring && care.tone === 'good')) mood = 'happy';
   else if (night) mood = 'sleep';
   else if (s.health === 'thirsty' || s.health === 'wilting') mood = 'sad';
   else if (energy >= 1) mood = 'happy';
@@ -417,7 +552,9 @@ function draw() {
   // pot
   R(21, 51, 22, 3, '#a9512d');
   for (let y = 54; y < 62; y++) { const inset = Math.floor((y - 54) / 3); R(23 + inset, y, 18 - 2 * inset, 1, y < 56 ? '#c8673d' : '#bb5d36'); }
-  R(23, 51, 18, 1, '#5b3a22');   // soil line
+  const wet = s.care ? s.care.moisture / 100 : 0.5;
+  R(23, 51, 18, 1, lerpColor('#9b7550', '#3a2414', wet));   // soil line: lighter when dry
+  if (s.care && s.care.flags.soggy) { R(19, 61, 26, 1, '#7fb6e6'); R(21, 62, 22, 1, '#a9cff0'); }   // puddle
 
   const heights = {seed: 0, sprout: 9, bud: 17, bloom: 24, giant: 30};
   const radii = {seed: 0, sprout: 0, bud: 3, bloom: 5, giant: 6};
@@ -499,6 +636,20 @@ function drawSpeechMarks(mood, x, y, sulk) {
 }
 
 function finishFrame() {
+  if (care) {
+    const t = performance.now() - care.start;
+    if (care.kind === 'water') {      // drops fall from a can at the top left onto the pot
+      const n = care.outcome === 'drowning' ? 26 : care.outcome === 'too_much' ? 18 : care.outcome === 'too_little' ? 5 : 11;
+      for (let i = 0; i < n; i++) {
+        const y = ((t / 26) - i * 3.2);
+        if (y > 0 && y < 50) { const x = 24 + (i * 7) % 16; P(x, 10 + y * 0.82, '#4a97d8'); P(x, 11 + y * 0.82, '#a9cff0'); }
+      }
+      R(10, 4, 7, 4, '#7c8a96'); R(17, 5, 4, 1, '#7c8a96');   // the can
+    } else if (care.kind === 'soil') { // fresh soil specks drop into the pot
+      for (let i = 0; i < 14; i++) { const y = t / 30 - i * 2; if (y > 0 && y < 42) P(24 + (i * 5) % 16, 8 + y, i % 2 ? '#5b3a22' : '#7a5232'); }
+    }
+    if (t > 3200) { care = null; render(); }
+  }
   // feeding particles
   if (feed) {
     const tx = headX, ty = headY;
@@ -525,6 +676,15 @@ function finishFrame() {
       (h.avg_lux === null ? `${String(hour).padStart(2, '0')}:00 · badge docked` : `${String(hour).padStart(2, '0')}:00 · ${h.avg_lux} lux, indoors`);
     if (elapsed > 24 * 380 + 800) { replay = null; $('lcdTag').textContent = ''; render(); }
   }
+}
+
+function startCare(e) {
+  if (feed || replay) return;
+  const [, tone] = CARE_OUT[e.outcome] || [null, 'warn'];
+  care = {kind: e.action, outcome: e.outcome, tone, start: performance.now()};
+  if (e.action === 'pet' && tone !== 'bad') petUntil = performance.now() + 3000;
+  $('speech').textContent = e.line;
+  setTimeout(() => { if (!feed && !replay) render(); }, 3300);
 }
 
 function startFeed(minutes) {
@@ -597,6 +757,10 @@ $('dReset').onclick = async () => {
   if (MOCK) { S.today_promised = false; S.today_goal = 30; goalDraft = null; render(); return; }
   if (!confirmReset()) return;
   await post('api/demo/reset'); goalDraft = null; await poll(); toast('Promises cleared');
+};
+$('dCare').onclick = async () => {
+  if (MOCK) return;
+  await post('api/care/reset'); await poll();
 };
 function confirmReset() { const b = $('dReset'); if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'Clear promises'; return true; } b.dataset.armed = 1; b.textContent = 'Click again to clear'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Clear promises'; }, 3000); return false; }
 

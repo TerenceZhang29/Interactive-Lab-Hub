@@ -137,6 +137,11 @@ def data_context(state):
                  f"Growth stage: {state.get('stage')}.")
     if state.get("sulking"):
         lines.append("You are sulking because of three dark days in a row; you are a bit grumpy but still kind.")
+    c = state.get("care")
+    if c:
+        lines.append(f"Your pot: soil moisture {c['moisture']}% ({c['moisture_word']}; you like "
+                     f"{c['ideal'][0]}-{c['ideal'][1]}%), soil quality {c['soil']}%."
+                     + (" Your roots are waterlogged from too much water." if c["flags"]["soggy"] else ""))
     if state.get("sunset"):
         lines.append(f"Sunrise {state.get('sunrise')}, sunset {state.get('sunset')} in New York.")
     return "\n".join(lines)

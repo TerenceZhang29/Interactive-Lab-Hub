@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 
 from flask import Flask, jsonify, request, send_from_directory
 
+import care
 import pet
 import sunflower_data
 from store import Store
@@ -81,7 +82,9 @@ def watch_loop():
 
 
 def state_now():
-    return pet.compute_state(flower.days(), store.snapshot(), dt.datetime.now(dt.timezone.utc), TZ)
+    now = dt.datetime.now(dt.timezone.utc)
+    s = pet.compute_state(flower.days(), store.snapshot(), now, TZ)
+    return care.merge_into(s, store.care() or care.new_record(now), now)
 
 
 # --- pages and API --------------------------------------------------------------
@@ -117,6 +120,64 @@ def api_promise():
     minutes = int((request.get_json(silent=True) or {}).get("minutes", pet.DEFAULT_GOAL))
     minutes = max(5, min(240, minutes))
     return jsonify({"ok": True, "event": store.set_promise(state_now()["today"], minutes)})
+
+
+# --- care: water, soil, petting (jarvis's joystick, or the page) -------------------
+
+def tell_flower(cmd):
+    """Ask the physical flower (flower_plus.py through flower_demo.py's endpoint) to
+    act something out. Returns (ok, detail); never raises."""
+    req = urllib.request.Request(DEMO_URL + "/demo", json.dumps({"cmd": cmd}).encode(),
+                                 {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as r:
+            reply = json.loads(r.read().decode() or "{}")
+        return bool(reply.get("ok")), reply
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return False, f"flower not reachable at {DEMO_URL}: {e}"
+
+
+@app.post("/api/care")
+def api_care():
+    """{"action": "water", "ml": 120} | {"action": "soil"} | {"action": "pet"}, plus
+    "source" ("jarvis", "page"). The outcome is decided here, once, by care.py."""
+    body = request.get_json(silent=True) or {}
+    action = body.get("action")
+    if action not in care.ACTIONS:
+        return jsonify({"ok": False, "error": "action must be water, soil or pet"}), 400
+    try:
+        ml = int(body.get("ml", 0))
+    except (TypeError, ValueError):
+        return jsonify({"ok": False, "error": "ml must be a number"}), 400
+    if action == "water" and not 0 < ml <= care.MAX_POUR_ML:
+        return jsonify({"ok": False, "error": f"ml must be 1-{care.MAX_POUR_ML}"}), 400
+    source = str(body.get("source", "page"))[:20]
+    now = dt.datetime.now(dt.timezone.utc)
+    s = state_now()
+    mood = {"sulking": s["sulking"], "health": s["health"]}
+
+    def do(rec):
+        new, outcome, line = care.apply(rec or care.new_record(now), action, now, ml, mood)
+        return new, (outcome, line, new)
+
+    outcome, line, rec = store.update_care(do)
+    view = care.view(rec, now)
+    ev = store.add_event("care", action=action, ml=ml if action == "water" else None, outcome=outcome,
+                         line=line, source=source, moisture=view["moisture"], soil=view["soil"])
+    flower_ok, detail = tell_flower(f"care {action} {outcome}")
+    if not flower_ok:
+        print(f"[care] {action} {outcome}: the flower did not move ({detail})")
+    return jsonify({"ok": True, "action": action, "ml": ml, "outcome": outcome, "line": line,
+                    "care": view, "flower_moved": flower_ok, "event": ev["id"]})
+
+
+@app.post("/api/care/reset")
+def api_care_reset():
+    """Demo: back to a half-wet pot with fresh soil."""
+    now = dt.datetime.now(dt.timezone.utc)
+    store.update_care(lambda _old: (care.new_record(now), None))
+    store.add_event("care_reset")
+    return jsonify({"ok": True})
 
 
 # --- demo -------------------------------------------------------------------------

@@ -25,6 +25,7 @@ class Store:
         data.setdefault("promises", {})    # date -> goal minutes
         data.setdefault("events", [])      # feed / promise events for the page
         data.setdefault("next_event_id", 1)
+        data.setdefault("care", None)      # care.py's record (water, soil, petting)
         return data
 
     def _save(self):
@@ -51,6 +52,18 @@ class Store:
         with self.lock:
             self.data["promises"] = {}
             self._save()
+
+    def update_care(self, fn):
+        """fn(old record or None) -> (new record, result); saved atomically."""
+        with self.lock:
+            rec, result = fn(self.data["care"])
+            self.data["care"] = rec
+            self._save()
+            return result
+
+    def care(self):
+        with self.lock:
+            return json.loads(json.dumps(self.data["care"]))
 
     def snapshot(self):
         with self.lock:

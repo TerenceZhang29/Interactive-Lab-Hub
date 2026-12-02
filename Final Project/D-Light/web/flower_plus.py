@@ -26,8 +26,11 @@ What it adds, so all four displays tell the same story as the web page:
               "talk"): the flower perks up and listens for 5 s through the webcam's
               microphone, then answers aloud using the day's sunlight data
               (talk.py: Groq's free speech-to-text and chat, one key).
-  5. Keyboard commands for testing: "sulk" (act it out once), "web" (print what
-     the web page says), "talk".
+  5. CARE     jarvis's joystick (or the web page) waters, re-soils or pets the
+              flower; the web app decides the outcome (care.py) and sends
+              "care <action> <outcome>" here, and the flower acts it out.
+  6. Keyboard commands for testing: "sulk" (act it out once), "web" (print what
+     the web page says), "talk", "care water just_right" and the like.
 If the web page is not running, the flower behaves exactly like flower_demo.py.
 """
 
@@ -43,7 +46,8 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import talk  # noqa: E402  (next to this file)
+import care  # noqa: E402  (next to this file: the care lines)
+import talk  # noqa: E402
 
 DOUBLE_CLICK_S = 0.6
 WEB_POLL_S = 5.0
@@ -63,6 +67,15 @@ def extra_faces(draw, w, h, face, x0=0, y0=0):
             draw.line((x - r - 1, ey - d * 2, x + r + 1, ey + d * 2), fill=1, width=2)
         draw.line((cx - mw // 2, my + 2, cx + mw // 2 + 2, my - 1), fill=1, width=2)
         draw.text((x0 + w - 10, y0), "!", fill=1)
+        return True
+    if face == "soggy":
+        # droopy half-closed eyes, a wobbly mouth, a drip
+        for x in (cx - ex, cx + ex):
+            draw.line((x - r, ey, x + r, ey), fill=1, width=2)
+            draw.line((x - r, ey + 2, x - r + 2, ey + 2), fill=1)
+        pts = [(cx + i, my + (2 if (i // 3) % 2 else 0)) for i in range(-mw // 2, mw // 2 + 1, 3)]
+        draw.line(pts, fill=1, width=2)          # a wobbly mouth
+        draw.ellipse((x0 + w - 9, y0 + 2, x0 + w - 5, y0 + 7), fill=1)
         return True
     if face in ("eat_open", "eat_shut"):
         # happy ^ ^ eyes, mouth chomping
@@ -86,7 +99,7 @@ def install_faces():
             original(draw, w, h, face, x0, y0)
 
     face_mod.draw_face = draw_face
-    face_mod.FACES = tuple(face_mod.FACES) + ("sulky", "eat_open", "eat_shut")
+    face_mod.FACES = tuple(face_mod.FACES) + ("sulky", "eat_open", "eat_shut", "soggy")
 
 
 # --- lines -----------------------------------------------------------------------------
@@ -111,12 +124,19 @@ def promise_and_debt_lines(s, debt_before):
 SULK_LINE = "Hmph. Three dark days in a row. I'm not looking at you until you bring me some sun."
 UNSULK_LINE = "Okay... I forgive you. That sunshine was really nice."
 
+# Screen titles for the care reactions; the spoken line comes from care.LINES.
+CARE_TITLES = {
+    "just_right": "Perfect!", "too_little": "More please", "too_much": "Too much!", "drowning": "Glub glub",
+    "fresh": "Fresh soil!", "wasted": "Not yet!", "delighted": "Hehe!", "hint_dry": "Thirsty",
+    "hint_soggy": "Soggy", "hint_soil": "Tired soil", "hint_sad": "Need sun", "refused": "Hmph.", "enough": "Enough!",
+}
+
 
 # --- the class --------------------------------------------------------------------------
 
 def make_plus_class(Demo, web_url):
     from sunflower import motions
-    from sunflower.hw.servos import ease_in_out, ease_out
+    from sunflower.hw.servos import ease_in_out, ease_out, ease_out_back
 
     class PlusSunflower(Demo):
         def __init__(self, *a, **kw):
@@ -294,6 +314,53 @@ def make_plus_class(Demo, web_url):
             except OSError:
                 pass
 
+        # ---- 5. care: water, soil, petting ---------------------------------------------
+        def act_care(self, action, outcome):
+            """Act out what care.py decided. No step moves a servo faster than the
+            jubilant routine's shimmy (about 100 degrees a second)."""
+            if (action, outcome) not in care.LINES:
+                print(f"  [care] unknown: {action} {outcome}")
+                return
+            print(f"  [care] {action}: {outcome}")
+            self.mode, self.review_offset = "idle", 0
+            h, f = self.head, self.face
+            if outcome == "refused":                       # sulking: same turn-away as act_sulk
+                side = -SULK_PAN if self.tracker.target >= 0 else SULK_PAN
+                f.show("sulky")
+                h.move(pan=side, lift=SULK_LIFT + 0.1, duration=0.9, ease=ease_in_out)
+            elif outcome == "just_right" or outcome == "delighted":
+                f.show("happy")
+                h.move(pan=0, lift=1.0, duration=0.6, ease=ease_out)
+                for a in (12, -12, 12, -12, 0):           # a happy sway
+                    h.move(pan=a, duration=0.25, ease=ease_in_out)
+            elif outcome == "fresh":
+                f.show("happy")
+                h.move(pan=0, lift=0.3, duration=0.7, ease=ease_in_out)   # dip into the new soil
+                h.move(lift=1.0, duration=0.9, ease=ease_out_back)        # and spring up
+            elif outcome == "too_much" or outcome == "enough":
+                f.show("worried")
+                h.move(lift=0.55, duration=0.4, ease=ease_out)             # pull back
+                for a in (15, -15, 15, -15, 0):                            # shake it off
+                    h.move(pan=a, duration=0.18, ease=ease_in_out)
+            elif outcome == "drowning":
+                f.show("soggy")
+                for a in (8, -8, 8, 0):
+                    h.move(pan=a, duration=0.15, ease=ease_in_out)
+                h.move(lift=0.2, duration=1.2, ease=ease_in_out)          # droop under the weight
+            elif outcome == "too_little":
+                f.show("neutral")
+                h.move(pan=0, lift=0.7, duration=0.5, ease=ease_out)       # perks up a little
+            elif outcome == "wasted":
+                f.show("neutral")
+                h.move(pan=20, lift=0.8, duration=0.4, ease=ease_in_out)   # a puzzled tilt
+                h.move(pan=0, duration=0.4, ease=ease_in_out)
+            else:                                          # hint_*: leans in, then says what's wrong
+                f.show("neutral")
+                h.move(pan=0, lift=0.8, duration=0.5, ease=ease_out)
+                motions.nod(h, times=1, depth=0.08)
+            self.rest_lift = h.lift
+            self.say_line(CARE_TITLES[outcome], action, care.LINES[(action, outcome)])
+
         # ---- helpers ------------------------------------------------------------------
         def wait_voice(self, limit=20.0):
             """Their voice cuts off whatever is playing, so wait for the reaction to finish."""
@@ -311,6 +378,8 @@ def make_plus_class(Demo, web_url):
             parts = line.strip().lower().split()
             if parts == ["sulk"]:
                 self.act_sulk()
+            elif len(parts) == 3 and parts[0] == "care":
+                self.act_care(parts[1], parts[2])
             elif parts == ["talk"]:
                 self.do_talk()
             elif parts == ["web"]:
@@ -347,6 +416,8 @@ def main(argv=None):
         sys.exit("flower_plus: flower_demo.py not found; give --flower-demo PATH")
     demo = load_flower_demo(path)
     demo.DEMO_CMDS["talk"] = "talk"        # his endpoint checks this table, so POST {"cmd":"talk"} works too
+    for action, outcome in care.LINES:     # and the web app's "care <action> <outcome>"
+        demo.DEMO_CMDS[f"care {action} {outcome}"] = f"care {action} {outcome}"
     print(f"[plus] using {path}; web flower at {args.web}")
 
     make_demo_class = demo.make_demo_class

@@ -139,6 +139,8 @@ Suggested 1-minute show: **Fill last week** (the flower is wilting and sulking, 
 | POST | `/api/promise` | `{"minutes": 45}` |
 | POST | `/api/demo/flower` | `{"cmd": "sunny" \| "dark" \| "joy" \| "talk"}`, forwarded to the flower |
 | POST | `/api/chat` | `{"heard", "answer"}`: flower_plus.py reports each exchange |
+| POST | `/api/care` | `{"action": "water", "ml": 120}` \| `{"action": "soil"}` \| `{"action": "pet"}`, plus `"source"`. Returns the outcome, the flower's line and the pot. Used by jarvis's joystick controller (`../controller/`) and the page |
+| POST | `/api/care/reset` | Demo: a half-wet pot with fresh soil |
 | POST | `/api/demo/week` | Fill the 6 days before today (demo folder only) |
 | POST | `/api/demo/reset` | Clear promises |
 
@@ -152,7 +154,9 @@ Suggested 1-minute show: **Fill last week** (the flower is wilting and sulking, 
 | `start_all.sh` | Starts the web flower, the physical flower and the bridge on the Pi |
 | `sunflower_data.py` | Reads `<data>/samples/*.jsonl` with the sunflower's rules |
 | `pet.py` | Tamagotchi rules and the flower's lines |
-| `store.py` | `data/web_state.json`: promises and events only |
+| `store.py` | `data/web_state.json`: promises, events and the care record |
+| `care.py` | Water, soil and petting rules (see `../controller/PLAN.md`) |
+| `test_care.py`, `test_flower_care.py` | Tests for the care rules, the API and the flower's care reactions |
 | `static/index.html` | The whole page in one file; works without internet |
 
 ## Tested (December 1, 2026, on a Linux computer, no hardware)
