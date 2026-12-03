@@ -29,7 +29,7 @@ import types
 from pathlib import Path
 
 FIRMWARE = Path(__file__).resolve().parent.parent
-FIRMWARE_MODULES = ("check_console", "dlight_log", "dlight_demo")
+FIRMWARE_MODULES = ("check_console", "dlight_log", "dlight_demo", "dlight_pet", "dlight_sim")
 EPOCH0 = 946_684_800 + 3600  # a board whose clock was never set counts from the year 2000
 BOOT_S = 1.2  # guess: seconds from a deep-sleep wake to the first line of code.py
 RELOAD_S = 0.3  # the same after a simulated deep sleep (USB connected)
@@ -196,7 +196,8 @@ class Badge:
             Resolution=types.SimpleNamespace(RESOLUTION_18BIT=18, RESOLUTION_20BIT=20))
         gauge = types.SimpleNamespace(MAX17048=lambda i2c: types.SimpleNamespace(
             cell_voltage=b.battery[0], cell_percent=b.battery[1]))
-        displayio = types.SimpleNamespace(Group=_Group, CIRCUITPYTHON_TERMINAL="terminal")
+        displayio = types.SimpleNamespace(Group=_Group, Bitmap=_Bitmap, Palette=_Palette, TileGrid=_TileGrid,
+                                          CIRCUITPYTHON_TERMINAL="terminal")
         terminalio = types.SimpleNamespace(FONT="font")
         text = types.SimpleNamespace(label=types.SimpleNamespace(Label=_Label))
         return {"board": board, "alarm": alarm, "digitalio": digitalio, "supervisor": supervisor,
@@ -444,7 +445,38 @@ def _ltr390_class(badge):
 
 
 class _Group(list):
-    pass
+    def __init__(self, scale=1, x=0, y=0):
+        super().__init__()
+        self.scale, self.x, self.y = scale, x, y
+
+
+class _Bitmap:
+    """Enough of displayio.Bitmap for the pixel sunflower: cells and fill."""
+    total_writes = 0
+    def __init__(self, w, h, colours):
+        self.width, self.height, self.colours = w, h, colours
+        self.cells = [0] * (w * h)
+        self.writes = 0
+
+    def fill(self, v):
+        self.cells = [v] * (self.width * self.height)
+
+    def __setitem__(self, xy, v):
+        x, y = xy
+        assert 0 <= x < self.width and 0 <= y < self.height and 0 <= v < self.colours, (xy, v)
+        self.cells[y * self.width + x] = v
+        self.writes += 1
+        _Bitmap.total_writes += 1
+
+
+class _Palette(list):
+    def __init__(self, n):
+        super().__init__([0] * n)
+
+
+class _TileGrid:
+    def __init__(self, bitmap, pixel_shader=None):
+        self.bitmap, self.pixel_shader = bitmap, pixel_shader
 
 
 class _Label:
@@ -463,7 +495,8 @@ class _Display:
         if not self.brightness or self.root_group is None:
             return None
         if isinstance(self.root_group, _Group):
-            return [lab.text for lab in self.root_group]
+            # labels by their text; a group holding the sunflower's bitmap as "(pet)"
+            return [getattr(item, "text", "(pet)") for item in self.root_group]
         return ["(console text)"]
 
     def __setattr__(self, name, value):

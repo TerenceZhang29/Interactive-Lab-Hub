@@ -1,5 +1,10 @@
 """Talking to the flower: record from the webcam's microphone, turn speech into
-text and get a short answer, both through Groq's free API (one key).
+text and get a short answer, through Google Gemini (one call: audio in, answer out) or
+Groq's free API (two calls: Whisper, then chat).
+
+Which one: DLIGHT_AI=gemini or groq. Unset: Gemini if its key is there, else Groq.
+Gemini key: GEMINI_API_KEY, or ~/dlight_badge/gemini_key.txt (one line). Free at
+https://aistudio.google.com/apikey (a personal Google account; no credit card).
 
 Standard library only, plus the `arecord` command (alsa-utils, already on
 Raspberry Pi OS).
@@ -8,6 +13,7 @@ Key: the environment variable GROQ_API_KEY, or the file ~/dlight_badge/groq_key.
 (one line). Get one free at https://console.groq.com/keys (no credit card).
 """
 
+import base64
 import json
 import os
 import re
@@ -21,29 +27,57 @@ import uuid
 GROQ_URL = os.environ.get("DLIGHT_GROQ_URL", "https://api.groq.com/openai/v1")
 STT_MODEL = os.environ.get("DLIGHT_STT_MODEL", "whisper-large-v3-turbo")
 CHAT_MODEL = os.environ.get("DLIGHT_CHAT_MODEL", "openai/gpt-oss-20b")
-RECORD_S = float(os.environ.get("DLIGHT_RECORD_S", "5"))
+RECORD_S = float(os.environ.get("DLIGHT_RECORD_S", "7"))   # 7 s: time to lean in to the mic
+GEMINI_URL = os.environ.get("DLIGHT_GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta")
+# 2.5-flash is closed to new keys (404); bigger models often say 503 "high demand". The lite
+# model answers in ~1.4 s on the Pi. On 404/429/500/503 the fallback is tried once.
+GEMINI_MODEL = os.environ.get("DLIGHT_GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK = os.environ.get("DLIGHT_GEMINI_FALLBACK", "gemini-flash-lite-latest")
+GEMINI_KEY_FILE = os.path.expanduser("~/dlight_badge/gemini_key.txt")
+GROQ_KEY_FILE = os.path.expanduser("~/dlight_badge/groq_key.txt")
 MEMORY_IDLE_S = 120        # forget the conversation after 2 minutes of silence
 MEMORY_TURNS = 6           # remember this many exchanges at most
 
 SYSTEM = """You are D-Light, a small robotic sunflower on the user's desk. You "eat" the
 sunlight the user collects with a light badge they wear during the day. You are cheerful,
 warm and a little dramatic, like a pet plant. Rules:
-- Answer in at most 2 short sentences (under 40 words). Your words are spoken aloud.
-- Plain words only: no lists, emoji, markdown or symbols.
+- Answer whatever the user asks: the weather, their sunlight, everyday questions, general
+  knowledge, a joke, small talk. Actually answer the question first; you may add one short
+  sunflower-flavoured remark after.
+- Answer in at most 3 short sentences (under 60 words). Your words are spoken aloud.
+- Plain words only: no lists, emoji, markdown or symbols. Write temperatures as words for
+  speaking, like "52 degrees" (Fahrenheit; never "52 F"), and times like "4:30 p.m.".
+- For weather, use only the weather data below (it is live, for New York City). If they ask
+  about another city or a day not in the data, say you only know New York for today and tomorrow.
+- You cannot browse the internet: for live news, sports scores, prices or anything after your
+  training, say kindly that you can't look that up.
 - Use the sunlight data below when it helps. Bright light means at least 1,000 lux.
 - You give gentle everyday suggestions only. You never diagnose anything or give medical
   advice; for health worries, suggest asking a doctor. Vitamin D numbers are rough estimates.
 - If you did not understand, say so kindly and ask them to try again."""
 
 
-def api_key():
-    key = os.environ.get("GROQ_API_KEY", "").strip()
-    if not key:
-        path = os.path.expanduser("~/dlight_badge/groq_key.txt")
-        if os.path.exists(path):
-            with open(path, encoding="utf-8") as f:
-                key = f.read().strip()
+def _read_key(env, path):
+    key = os.environ.get(env, "").strip()
+    if not key and os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            key = f.read().strip()
     return key or None
+
+
+def provider():
+    """'gemini' or 'groq'."""
+    choice = os.environ.get("DLIGHT_AI", "").strip().lower()
+    if choice in ("gemini", "groq"):
+        return choice
+    return "gemini" if _read_key("GEMINI_API_KEY", GEMINI_KEY_FILE) else "groq"
+
+
+def api_key():
+    """The key of the service in use (read fresh each time, so a new key needs no restart)."""
+    if provider() == "gemini":
+        return _read_key("GEMINI_API_KEY", GEMINI_KEY_FILE)
+    return _read_key("GROQ_API_KEY", GROQ_KEY_FILE)
 
 
 # --- microphone --------------------------------------------------------------------
@@ -67,6 +101,40 @@ def find_mic():
     return f"plughw:{num},{dev}"
 
 
+def _beep_wav():
+    """A short rising two-note chime (made once, kept in /tmp)."""
+    import math
+    import struct
+    import wave
+    path = os.path.join(tempfile.gettempdir(), "dlight_beep.wav")
+    if not os.path.exists(path):
+        rate, frames = 22050, bytearray()
+        for freq, secs in ((880, 0.09), (1320, 0.13)):
+            n = int(rate * secs)
+            for i in range(n):
+                fade = min(1.0, i / 200, (n - i) / 400)          # no clicks
+                frames += struct.pack("<h", int(9000 * fade * math.sin(2 * math.pi * freq * i / rate)))
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(bytes(frames))
+    return path
+
+
+def beep():
+    """Play the chime and wait for it (so it is not recorded). Off with DLIGHT_BEEP=0."""
+    if os.environ.get("DLIGHT_BEEP", "1") == "0":
+        return
+    env = dict(os.environ)
+    env.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    try:
+        subprocess.run(["pw-play", _beep_wav()], env=env, timeout=3,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def record(seconds=RECORD_S):
     """Record `seconds` of 16 kHz mono speech. Returns the wav path, or raises RuntimeError."""
     path = os.path.join(tempfile.gettempdir(), f"dlight_heard_{os.getpid()}.wav")
@@ -83,6 +151,107 @@ def record(seconds=RECORD_S):
     if r.returncode != 0:
         raise RuntimeError(f"arecord failed on {mic}: {r.stderr.strip()}")
     return path
+
+
+# --- weather (Open-Meteo: free, no key; the same service the flower's morning forecast uses) ---
+
+LAT = float(os.environ.get("DLIGHT_LAT", "40.71"))     # New York City, like sunflower/config.py
+LON = float(os.environ.get("DLIGHT_LON", "-74.01"))
+WEATHER_URL = ("https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}"
+               "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,"
+               "weather_code,cloud_cover,wind_speed_10m,uv_index,is_day"
+               "&hourly=temperature_2m,precipitation_probability,weather_code,uv_index"
+               "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,"
+               "precipitation_sum,uv_index_max,sunrise,sunset,wind_speed_10m_max,sunshine_duration"
+               "&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch"
+               "&timezone=auto&forecast_days=2")
+WEATHER_TTL_S = 600
+_weather_cache = {"at": 0.0, "text": None, "raw": None}
+
+WMO = {0: "clear sky", 1: "mainly clear", 2: "partly cloudy", 3: "overcast", 45: "fog", 48: "freezing fog",
+       51: "light drizzle", 53: "drizzle", 55: "heavy drizzle", 56: "freezing drizzle", 57: "freezing drizzle",
+       61: "light rain", 63: "rain", 65: "heavy rain", 66: "freezing rain", 67: "freezing rain",
+       71: "light snow", 73: "snow", 75: "heavy snow", 77: "snow grains", 80: "light showers",
+       81: "showers", 82: "violent showers", 85: "snow showers", 86: "heavy snow showers",
+       95: "thunderstorm", 96: "thunderstorm with hail", 99: "thunderstorm with hail"}
+
+
+def _hm(iso):
+    return iso[11:16] if iso and len(iso) >= 16 else "?"
+
+
+def sun_facts(raw, i=0):
+    """Day i (0 today, 1 tomorrow): sunshine hours, max UV and the best hour to go out
+    (the hour with the highest UV; midday when UV stays near zero)."""
+    d, h = raw["daily"], raw["hourly"]
+    day = d["time"][i]
+    hours = [(int(t[11:13]), uv or 0.0) for t, uv in zip(h["time"], h.get("uv_index") or [])
+             if t.startswith(day)]
+    best = max(hours, key=lambda x: x[1]) if hours else (12, 0.0)
+    best_h = best[0] if best[1] >= 0.5 else 12
+    label = "noon" if best_h == 12 else f"{best_h % 12 or 12} {'a.m.' if best_h < 12 else 'p.m.'}"
+    return {"date": day, "sunshine_h": round((d.get("sunshine_duration") or [0, 0])[i] or 0) / 3600,
+            "max_uvi": d["uv_index_max"][i] or 0.0, "best_hour": best_h, "best_time": label,
+            "sky": WMO.get(d["weather_code"][i], "unknown"),
+            "high_f": d["temperature_2m_max"][i], "low_f": d["temperature_2m_min"][i],
+            "sunrise": _hm(d["sunrise"][i]), "sunset": _hm(d["sunset"][i])}
+
+
+def weather_text(raw):
+    """Open-Meteo's answer as a few plain lines for the model."""
+    cur, d, h = raw["current"], raw["daily"], raw["hourly"]
+    now = cur["time"]
+    lines = [f"Now ({now[:10]} {_hm(now)} local): {WMO.get(cur['weather_code'], 'unknown')}, "
+             f"{cur['temperature_2m']:.0f} F (feels like {cur['apparent_temperature']:.0f} F), "
+             f"humidity {cur['relative_humidity_2m']:.0f}%, cloud cover {cur['cloud_cover']:.0f}%, "
+             f"wind {cur['wind_speed_10m']:.0f} mph, UV index {cur['uv_index']:.1f}, "
+             f"{'daylight' if cur['is_day'] else 'dark outside'}."]
+    for i, label in enumerate(("Today", "Tomorrow")):
+        lines.append(f"{label} ({d['time'][i]}): {WMO.get(d['weather_code'][i], 'unknown')}, "
+                     f"high {d['temperature_2m_max'][i]:.0f} F, low {d['temperature_2m_min'][i]:.0f} F, "
+                     f"chance of rain or snow {d['precipitation_probability_max'][i] or 0:.0f}% "
+                     f"({d['precipitation_sum'][i] or 0:.2f} in), max UV {d['uv_index_max'][i] or 0:.1f}, "
+                     f"wind up to {d['wind_speed_10m_max'][i]:.0f} mph, "
+                     f"sunrise {_hm(d['sunrise'][i])}, sunset {_hm(d['sunset'][i])}.")
+        try:
+            f = sun_facts(raw, i)
+            lines.append(f"{label}: about {f['sunshine_h']:.1f} hours of sunshine; best time for sun "
+                         f"around {f['best_time']}.")
+        except (KeyError, IndexError, TypeError):
+            pass
+    # the next hours, every 3 hours, so "will it rain this afternoon?" can be answered
+    upcoming = [(t, h["temperature_2m"][i], h["precipitation_probability"][i], h["weather_code"][i])
+                for i, t in enumerate(h["time"]) if t >= now[:13]][:24:3]
+    if upcoming:
+        lines.append("Next hours: " + "; ".join(
+            f"{_hm(t)} {temp:.0f} F, {WMO.get(code, '?')}, {pp or 0:.0f}% rain"
+            for t, temp, pp, code in upcoming) + ".")
+    return "\n".join(lines)
+
+
+def weather_context():
+    """Live New York weather, cached 10 minutes; a short note if it can't be fetched."""
+    if _weather_cache["text"] and time.monotonic() - _weather_cache["at"] < WEATHER_TTL_S:
+        return _weather_cache["text"]
+    try:
+        url = WEATHER_URL.format(lat=LAT, lon=LON)
+        with urllib.request.urlopen(url, timeout=6) as r:
+            raw = json.loads(r.read().decode())
+        text = weather_text(raw)
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+        print(f"  [talk] weather not available ({e})")
+        return _weather_cache["text"] or "The weather service could not be reached just now."
+    _weather_cache.update(at=time.monotonic(), text=text, raw=raw)
+    return text
+
+
+def weather_facts(i=0):
+    """sun_facts() for today (0) or tomorrow (1), or None without weather."""
+    weather_context()
+    try:
+        return sun_facts(_weather_cache["raw"], i) if _weather_cache["raw"] else None
+    except (KeyError, IndexError, TypeError):
+        return None
 
 
 # --- Groq ----------------------------------------------------------------------------
@@ -126,8 +295,7 @@ def data_context(state):
                      f"your mood: {d.get('flower_state')}.")
     else:
         lines.append("The badge has not been docked yet today, so today's sunlight is unknown.")
-    if state.get("today_promised"):
-        lines.append(f"This morning the user promised {state['today_goal']} minutes of bright light.")
+    lines.append(f"The user's daily goal (set on the web page) is {state.get('today_goal')} minutes of bright light.")
     hist = state.get("history") or []
     if hist:
         lines.append("Recent days (date: bright minutes / goal): " +
@@ -137,14 +305,176 @@ def data_context(state):
                  f"Growth stage: {state.get('stage')}.")
     if state.get("sulking"):
         lines.append("You are sulking because of three dark days in a row; you are a bit grumpy but still kind.")
-    c = state.get("care")
-    if c:
-        lines.append(f"Your pot: soil moisture {c['moisture']}% ({c['moisture_word']}; you like "
-                     f"{c['ideal'][0]}-{c['ideal'][1]}%), soil quality {c['soil']}%."
-                     + (" Your roots are waterlogged from too much water." if c["flags"]["soggy"] else ""))
     if state.get("sunset"):
         lines.append(f"Sunrise {state.get('sunrise')}, sunset {state.get('sunset')} in New York.")
     return "\n".join(lines)
+
+
+def system_text(state):
+    return (SYSTEM + "\n\nWeather data (New York City):\n" + weather_context()
+            + "\n\nSunlight data:\n" + data_context(state))
+
+
+GEMINI_ASK = ("The audio is the user speaking to you. Return JSON: \"heard\" = exactly what they said "
+              "(English, empty if it was only noise or silence), \"answer\" = your spoken reply, "
+              "following the rules above.")
+
+
+def gemini_reply(wav_path, history, state, key):
+    """One Gemini call: the recording in, (heard, answer) out."""
+    with open(wav_path, "rb") as f:
+        audio = base64.b64encode(f.read()).decode()
+    contents = []
+    for u, a in history:
+        contents += [{"role": "user", "parts": [{"text": u}]}, {"role": "model", "parts": [{"text": a}]}]
+    contents.append({"role": "user", "parts": [{"inline_data": {"mime_type": "audio/wav", "data": audio}},
+                                               {"text": GEMINI_ASK}]})
+    config = {"temperature": 0.8, "maxOutputTokens": 1024, "responseMimeType": "application/json",
+              "responseSchema": {"type": "OBJECT", "required": ["heard", "answer"],
+                                 "properties": {"heard": {"type": "STRING"}, "answer": {"type": "STRING"}}}}
+    if GEMINI_MODEL.startswith("gemini-2.5-flash"):
+        config["thinkingConfig"] = {"thinkingBudget": 0}     # quick answers: no thinking step
+    body = {"systemInstruction": {"parts": [{"text": system_text(state)}]},
+            "contents": contents, "generationConfig": config}
+    out = _gemini_json(body, key)
+    return str(out.get("heard", "")).strip(), str(out.get("answer", "")).strip()
+
+
+def _gemini_json(body, key, timeout=40):
+    """POST generateContent (falling back to the second model when the first is gone or
+    busy) and return the JSON object the model wrote."""
+    reply = None
+    for model in dict.fromkeys([GEMINI_MODEL, GEMINI_FALLBACK]):
+        req = urllib.request.Request(f"{GEMINI_URL}/models/{model}:generateContent", json.dumps(body).encode(),
+                                     {"x-goog-api-key": key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                reply = json.loads(r.read().decode())
+            break
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:300]
+            if e.code in (404, 429, 500, 503) and model != GEMINI_FALLBACK:
+                print(f"  [talk] {model} said {e.code}; trying {GEMINI_FALLBACK}")
+                continue
+            raise RuntimeError(f"Gemini said {e.code}: {detail}") from None
+    try:
+        text = "".join(p.get("text", "") for p in reply["candidates"][0]["content"]["parts"])
+        out = json.loads(text)
+    except (KeyError, IndexError, ValueError):
+        raise RuntimeError(f"Gemini gave no answer: {json.dumps(reply)[:300]}") from None
+    return out
+
+
+# --- the day's two speeches: morning plan and evening summary -----------------------------
+
+SPEECH_SCHEMA = {"type": "OBJECT", "required": ["title", "body", "speech"],
+                 "properties": {"title": {"type": "STRING"}, "body": {"type": "STRING"},
+                                "speech": {"type": "STRING"}, "activity": {"type": "STRING"}}}
+
+SPEECH_RULES = """Return JSON. "speech" is spoken aloud by the flower: plain words, no lists, emoji or
+symbols, temperatures as words like "52 degrees", times like "2 p.m.". "title" is at most 18
+characters, "body" at most two short lines (about 40 characters in all, use \n between them);
+both are shown on a small screen."""
+
+MORNING_ASK = """The user just took their light badge off the dock: their day starts now. Greet them
+and plan the day in 3 or 4 short sentences, under 70 words:
+1. Today's weather for sunlight: how many hours of sunshine, the UV index, and the best time to
+   go outside (use the weather data).
+2. Suggest ONE specific outdoor activity that fits this weather and time of year (for example a
+   walk to get coffee, lunch on a sunny bench, a bike ride); put it in "activity" too (a few words).
+3. Remind them of today's goal: {goal} minutes of bright light (use exactly this number).
+Today's numbers: about {sunshine:.0f} hours of sunshine (say it as a whole number), max UV {uvi:.0f},
+best time {best}."""
+
+SUMMARY_ASK = """The user just docked their badge and you ate the sunlight it collected. Today they got
+{got} minutes of bright light and the goal is {goal} minutes: use exactly these two numbers (they are
+newer than the sunlight data above). Give them the day's summary in 3 to 5 short sentences, under 85 words:
+1. How many minutes of bright light they got today compared with the goal ({got} of {goal} minutes).
+2. One concrete, friendly suggestion (for example when to go out tomorrow, using tomorrow's weather).
+3. {vitd}
+Never give a dose or an amount of any supplement, never diagnose, and never say they have a
+deficiency. {extra}"""
+
+VITD_LOW = ("Because they got less sun than the goal, add one gentle sentence about vitamin D: on "
+            "low-sun days some foods have vitamin D (such as salmon or other fatty fish, egg yolks, "
+            "fortified milk or cereal), and if they are often short on sun they could ask a doctor "
+            "whether a supplement makes sense for them.")
+VITD_OK = "They met the goal, so celebrate it; do not talk about supplements."
+_DOSE = re.compile(r"\d[\d,.]*\s*(iu|i\.u\.|mcg|µg|ug|mg|micrograms?|milligrams?|units?)\b", re.I)
+
+
+def _speech_call(ask, state, key):
+    body = {"systemInstruction": {"parts": [{"text": system_text(state)}]},
+            "contents": [{"role": "user", "parts": [{"text": ask + "\n\n" + SPEECH_RULES}]}],
+            "generationConfig": {"temperature": 0.9, "maxOutputTokens": 600,
+                                 "responseMimeType": "application/json", "responseSchema": SPEECH_SCHEMA}}
+    if GEMINI_MODEL.startswith("gemini-2.5-flash"):
+        body["generationConfig"]["thinkingConfig"] = {"thinkingBudget": 0}
+    out = _gemini_json(body, key, timeout=25)
+    msg = {k: re.sub(r"[*_#`]", "", str(out.get(k, ""))).strip() for k in ("title", "body", "speech", "activity")}
+    if not msg["speech"]:
+        raise RuntimeError("Gemini wrote no speech")
+    msg["title"] = msg["title"][:20] or "D-Light"
+    msg["body"] = msg["body"].replace("\\n", "\n")[:60]
+    return msg
+
+
+def morning_rules(goal, f):
+    """The morning plan without AI (no key, no network)."""
+    if f:
+        sun = (f"About {f['sunshine_h']:.0f} hours of sunshine today, UV up to {f['max_uvi']:.0f}. "
+               f"The best time to step outside is around {f['best_time']}.")
+        act = "a walk in the sun" if f["sunshine_h"] >= 3 else "a short walk at lunchtime"
+        body = f"Sun ~{f['sunshine_h']:.0f}h, UV {f['max_uvi']:.0f}\nBest: {f['best_time']}"
+    else:
+        sun, act, body = "I couldn't reach the weather today.", "a short walk at lunchtime", f"Goal: {goal} min"
+    return {"title": "Good morning!", "body": body, "activity": act,
+            "speech": f"Good morning! {sun} How about {act}? Today's goal is {goal} minutes of bright light."}
+
+
+def morning_plan(state, goal, key):
+    """{title, body, speech, activity, source}: Gemini when it can, rules otherwise."""
+    f = weather_facts(0)
+    if key and provider() == "gemini":
+        try:
+            ask = MORNING_ASK.format(goal=goal, sunshine=f["sunshine_h"] if f else 0,
+                                     uvi=f["max_uvi"] if f else 0, best=f["best_time"] if f else "midday")
+            return {**_speech_call(ask, state, key), "source": "gemini", "weather": f}
+        except (RuntimeError, OSError, ValueError, KeyError) as e:
+            print(f"  [talk] morning plan from rules ({e})")
+    return {**morning_rules(goal, f), "source": "rules", "weather": f}
+
+
+def summary_rules(got, goal, extra_lines=()):
+    if got >= goal:
+        speech = f"You got {got} minutes of bright light today, and your goal was {goal}. Goal reached, I'm glowing!"
+        title, body = "Goal reached!", f"{got} / {goal} min"
+    else:
+        speech = (f"You got {got} of your {goal} minutes of bright light today. Tomorrow, try to step out "
+                  f"around midday. On low-sun days, foods like salmon, eggs and fortified milk have some "
+                  f"vitamin D, and if you're often short on sun, a doctor can tell you if a supplement makes sense.")
+        title, body = "Need more sun", f"{got} / {goal} min\nvitamin D: fish, eggs"
+    return {"title": title, "body": body, "speech": " ".join([*extra_lines, speech])}
+
+
+def day_summary(state, got, goal, key, notes=(), first=()):
+    """The docking summary: minutes vs goal, a suggestion, a vitamin D food tip when short.
+    notes: extra instructions for Gemini (debt paid off, sunscreen...); first: lines said
+    before the summary either way (the flower forgiving a sulk)."""
+    low = got < goal
+    lead = " ".join(first)
+    if key and provider() == "gemini":
+        try:
+            ask = SUMMARY_ASK.format(got=got, goal=goal, vitd=VITD_LOW if low else VITD_OK, extra=" ".join(notes))
+            msg = _speech_call(ask, state, key)
+            if _DOSE.search(msg["speech"] + " " + msg["body"]):     # never read out a dose
+                raise RuntimeError("the summary named an amount; using the rules")
+            if lead:
+                msg["speech"] = lead + " " + msg["speech"]
+            return {**msg, "source": "gemini", "low": low}
+        except (RuntimeError, OSError, ValueError, KeyError) as e:
+            print(f"  [talk] summary from rules ({e})")
+    return {**summary_rules(got, goal, list(first)), "source": "rules", "low": low}
 
 
 class Conversation:
@@ -154,10 +484,25 @@ class Conversation:
         self.turns = []
         self.last = 0.0
 
-    def reply(self, text, state, key):
+    def _fresh(self):
         if time.monotonic() - self.last > MEMORY_IDLE_S:
             self.turns = []
-        messages = [{"role": "system", "content": SYSTEM + "\n\nSunlight data:\n" + data_context(state)}]
+
+    def reply_audio(self, wav_path, state, key):
+        """Gemini: hear and answer in one call. Returns (heard, answer); answer is None
+        when nothing was understood (the caller says so)."""
+        self._fresh()
+        heard, answer = gemini_reply(wav_path, self.turns[-MEMORY_TURNS:], state, key)
+        if len(heard.strip(" .!?")) < 2:
+            return heard, None
+        answer = re.sub(r"[*_#`]", "", answer) or "Hmm, I lost my words. Try again?"
+        self.turns.append((heard, answer))
+        self.last = time.monotonic()
+        return heard, answer
+
+    def reply(self, text, state, key):
+        self._fresh()
+        messages = [{"role": "system", "content": system_text(state)}]
         for u, a in self.turns[-MEMORY_TURNS:]:
             messages += [{"role": "user", "content": u}, {"role": "assistant", "content": a}]
         messages.append({"role": "user", "content": text})

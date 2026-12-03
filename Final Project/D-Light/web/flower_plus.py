@@ -14,6 +14,17 @@ Same options as flower_demo.py, plus:
     --flower-demo PATH   flower_demo.py (default: ~/dlight_badge/flower_demo.py,
                          else ../badge/dock/demo/flower_demo.py next to this file)
 
+The day, as the team's whiteboard draws it:
+  0. RESET    the web page's "New day" button: today's sunlight goes to a backup, the
+              flower forgets it said good morning, wakes up (animation) and waits.
+  1. START    take the badge off the dock: the flower wakes up, looks at the sky and says
+              today's sunshine hours, UV and best time, ONE activity Gemini suggests for
+              this weather, and the goal. The goal is set only on the web page.
+  2-4.        wear the badge; D1 shows live light; dock it: the flower drinks and eats.
+  5. SUMMARY  one Gemini speech: minutes against the goal, a suggestion, and when the sun
+              was short, foods with vitamin D and "ask a doctor" (never a dose).
+Rules take over when there is no key or no network.
+
 What it adds, so all four displays tell the same story as the web page:
   1. EATING   on every new day of data (real dock or demo day): the OLED face
               chomps and the head pecks, before the teammates' own reaction.
@@ -23,14 +34,11 @@ What it adds, so all four displays tell the same story as the web page:
               near, the head turns AWAY from them, droops a little, the face
               goes "sulky" and it says so. A good day ends it with a line.
   4. TALKING  double-click the knob (or the web page's Talk button, or type
-              "talk"): the flower perks up and listens for 5 s through the webcam's
+              "talk"): the flower perks up and listens for 7 s through the webcam's
               microphone, then answers aloud using the day's sunlight data
               (talk.py: Groq's free speech-to-text and chat, one key).
-  5. CARE     jarvis's joystick (or the web page) waters, re-soils or pets the
-              flower; the web app decides the outcome (care.py) and sends
-              "care <action> <outcome>" here, and the flower acts it out.
-  6. Keyboard commands for testing: "sulk" (act it out once), "web" (print what
-     the web page says), "talk", "care water just_right" and the like.
+  5. Keyboard commands for testing: "sulk" (act it out once), "web" (print what
+     the web page says), "talk".
 If the web page is not running, the flower behaves exactly like flower_demo.py.
 """
 
@@ -38,16 +46,17 @@ import argparse
 import importlib.util
 import json
 import os
+import queue
 import subprocess
 import sys
 import threading
 import time
 import urllib.request
+from datetime import date, datetime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import care  # noqa: E402  (next to this file: the care lines)
-import talk  # noqa: E402
+import talk  # noqa: E402  (next to this file)
 
 DOUBLE_CLICK_S = 0.6
 WEB_POLL_S = 5.0
@@ -67,15 +76,6 @@ def extra_faces(draw, w, h, face, x0=0, y0=0):
             draw.line((x - r - 1, ey - d * 2, x + r + 1, ey + d * 2), fill=1, width=2)
         draw.line((cx - mw // 2, my + 2, cx + mw // 2 + 2, my - 1), fill=1, width=2)
         draw.text((x0 + w - 10, y0), "!", fill=1)
-        return True
-    if face == "soggy":
-        # droopy half-closed eyes, a wobbly mouth, a drip
-        for x in (cx - ex, cx + ex):
-            draw.line((x - r, ey, x + r, ey), fill=1, width=2)
-            draw.line((x - r, ey + 2, x - r + 2, ey + 2), fill=1)
-        pts = [(cx + i, my + (2 if (i // 3) % 2 else 0)) for i in range(-mw // 2, mw // 2 + 1, 3)]
-        draw.line(pts, fill=1, width=2)          # a wobbly mouth
-        draw.ellipse((x0 + w - 9, y0 + 2, x0 + w - 5, y0 + 7), fill=1)
         return True
     if face in ("eat_open", "eat_shut"):
         # happy ^ ^ eyes, mouth chomping
@@ -99,44 +99,23 @@ def install_faces():
             original(draw, w, h, face, x0, y0)
 
     face_mod.draw_face = draw_face
-    face_mod.FACES = tuple(face_mod.FACES) + ("sulky", "eat_open", "eat_shut", "soggy")
+    face_mod.FACES = tuple(face_mod.FACES) + ("sulky", "eat_open", "eat_shut")
 
 
 # --- lines -----------------------------------------------------------------------------
 
-def promise_and_debt_lines(s, debt_before):
-    """What to say after the day's reaction, from the web page's state."""
-    lines = []
-    if s.get("today_promised"):
-        goal, got = s["today_goal"], s["today_sun"]
-        if got >= goal:
-            lines.append(f"You promised {goal} minutes of sunlight, and you got {got}. Promise kept! I'm proud of you.")
-        else:
-            lines.append(f"You promised {goal} minutes. The badge says {got}. I'm a little disappointed.")
-    debt = s.get("debt", 0)
-    if debt_before and debt_before > 0 and debt == 0:
-        lines.append("And that pays off all your sunlight debt. We're even!")
-    elif debt > 0:
-        lines.append(f"You still owe me {debt} minutes of sunlight.")
-    return lines
-
-
 SULK_LINE = "Hmph. Three dark days in a row. I'm not looking at you until you bring me some sun."
 UNSULK_LINE = "Okay... I forgive you. That sunshine was really nice."
-
-# Screen titles for the care reactions; the spoken line comes from care.LINES.
-CARE_TITLES = {
-    "just_right": "Perfect!", "too_little": "More please", "too_much": "Too much!", "drowning": "Glub glub",
-    "fresh": "Fresh soil!", "wasted": "Not yet!", "delighted": "Hehe!", "hint_dry": "Thirsty",
-    "hint_soggy": "Soggy", "hint_soil": "Tired soil", "hint_sad": "Need sun", "refused": "Hmph.", "enough": "Enough!",
-}
 
 
 # --- the class --------------------------------------------------------------------------
 
 def make_plus_class(Demo, web_url):
+    from sunflower import config as C
     from sunflower import motions
     from sunflower.hw.servos import ease_in_out, ease_out, ease_out_back
+    from sunflower.hw import leaves as leaf_moods
+    from sunflower.logic import advice
 
     class PlusSunflower(Demo):
         def __init__(self, *a, **kw):
@@ -146,9 +125,30 @@ def make_plus_class(Demo, web_url):
             self.sulk_shown = False
             self._web_lock = threading.Lock()
             self.conversation = talk.Conversation()
+            self.listening = False
+            self._later = queue.Queue()            # work a background thread hands to the main loop
+            self._replaying = False
+            self._summary_busy = False
+            # the two arm leaves (pHAT channels 2 and 3): up when the goal is met, down when not
+            self.leaves = leaf_moods.Leaves(self.head)
+            self.leaves.settle(leaf_moods.REST, duration=0.4)
             threading.Thread(target=self._web_loop, daemon=True).start()
             self._wrap_tracker()
             self._wrap_knob()
+            self._wrap_voice()
+
+        def _wrap_voice(self):
+            """While the microphone records, the flower keeps quiet: its own voice (a debt
+            line from a dock, say) would drown out the person."""
+            real_say = self.voice.say
+
+            def say(text):
+                if self.listening:
+                    print(f"  [talk] (quiet while listening, skipped: {text})")
+                    return
+                real_say(text)
+
+            self.voice.say = say
 
         # ---- web page link ------------------------------------------------------------
         def fetch_web(self):
@@ -172,6 +172,45 @@ def make_plus_class(Demo, web_url):
             while self.running:
                 self.fetch_web()
                 time.sleep(WEB_POLL_S)
+
+        def web_goal(self, day):
+            """The goal set on the web page for `day` (None if the page is not reachable)."""
+            with self._web_lock:
+                w = self.web
+            if not w:
+                return None
+            if day == w.get("today"):
+                return w.get("today_goal")
+            return next((h["goal"] for h in w.get("history") or [] if h["date"] == day), None)
+
+        def promise_for(self, day):
+            """One goal everywhere: the web page's. (The morning knob promise is gone.)"""
+            return self.web_goal(day) or super().promise_for(day)
+
+        def goal_today(self):
+            return int(self.promise_for(self.today()) or C.BRIGHT_TARGET_MIN)
+
+        def start_promise(self, speak=True):
+            goal = self.goal_today()
+            msg = advice.Message("Today's goal", f"{goal} min of sun",
+                                 f"Today's goal is {goal} minutes of bright light. You can change it on the web page.")
+            if speak:
+                self.say(msg)
+            return msg
+
+        def later(self, fn):
+            """Run fn on the main loop: servos and the OLED share the I2C bus with the
+            proximity sensors, so only the main loop may move or draw."""
+            self._later.put(fn)
+            self.events.put(("cmd", "_plus"))
+
+        def post_event(self, kind, **fields):
+            try:
+                req = urllib.request.Request(web_url + "/api/flower/event", json.dumps({"type": kind, **fields}).encode(),
+                                             {"Content-Type": "application/json"})
+                urllib.request.urlopen(req, timeout=3).close()
+            except OSError as e:
+                print(f"  [plus] could not tell the web page ({e})")
 
         @property
         def sulking(self):
@@ -203,14 +242,95 @@ def make_plus_class(Demo, web_url):
             self.head.move(pan=side, lift=SULK_LIFT + 0.15, duration=0.9, ease=ease_in_out)
             self.head.move(lift=SULK_LIFT, duration=0.8, ease=ease_out)
             self.rest_lift = SULK_LIFT
+            self.leaves.settle(0.15, duration=1.0)          # arms hanging, crossed in a huff
             self.say_line("Hmph.", "Three dark days", SULK_LINE)
             self.sulk_shown = True
 
         def _on_arrival(self):
+            """The day now starts when the badge leaves the dock, so arriving people get a
+            sulk or the night routine, not the morning greeting."""
             if self.sulking:
                 self.act_sulk()
+            elif datetime.now().hour >= C.NIGHT_START_H and "night_advice" not in self.store.get_day(self.today()):
+                self.do_night()
+
+        # ---- 0. a new day, 1. the badge leaves the dock ------------------------------
+        def act_wake(self):
+            """Sleepy and low, then up toward the sky, a look left and right, settle."""
+            self.face.show("sleepy")
+            self.head.move(pan=0, lift=0.12, duration=0.7, ease=ease_in_out)
+            time.sleep(0.3)
+            self.face.show("surprised")
+            self.leaves.move(0.9, 0.9, duration=1.1, ease=ease_out_back, lift=0.95)   # stretch, arms up
+            self.face.show("happy")
+            self.leaves.settle(leaf_moods.REST, duration=0.5)
+            self.head.move(pan=-28, duration=0.7, ease=ease_in_out)
+            self.head.move(pan=28, duration=1.0, ease=ease_in_out)
+            self.head.move(pan=0, lift=0.75, duration=0.7, ease=ease_out)
+            self.rest_lift = 0.75
+
+        def do_act(self, what):
+            if what != "reset":
+                return super().do_act(what)
+            super().do_act("reset")                # their reset: greeting and day fields cleared
+            self.sulk_shown = False
+            self.conversation = talk.Conversation()
+            self.voice.stop()
+            self.leaves.move(0.1, 0.1, duration=0.9, ease=ease_in_out, lift=0.1)   # a short night...
+            self.face.show("sleepy")
+            time.sleep(0.8)
+            self.head.move(lift=0.6, duration=1.2, ease=ease_out)          # ...and a new morning
+            self.face.show("happy")
+            self.leaves.wake()
+            self.rest_lift = self.head.lift
+            self.say_line("A new day!", "take the badge\nto start",
+                          "A brand new day! Take my badge off the dock when you're ready to go out.")
+
+        def do_morning(self):
+            self.start_day()
+
+        def start_day(self):
+            print("  [plus] the day starts: weather, a plan and the goal")
+            self.greeted_on = date.today()
+            self.mode, self.review_offset = "idle", 0
+            self.voice.say("Good morning! Let me look at the sky.")
+            self.show_text("Good morning!", "checking the sky...")
+            self.act_wake()
+            threading.Thread(target=self._morning_thread, daemon=True).start()
+
+        def _morning_thread(self):
+            state = self.fetch_web() or {}
+            goal = int(state.get("today_goal") or self.goal_today())
+            plan = talk.morning_plan(state, goal, talk.api_key())
+            print(f"  [plus] morning plan ({plan['source']}): {plan['speech']}")
+            f = plan.get("weather")
+            if f:
+                self.store.update_day(self.today(), best_hour=f["best_hour"], max_uvi_forecast=f["max_uvi"])
+            self.wait_voice(8)
+
+            def speak():
+                self.say_line(plan["title"], plan["body"], plan["speech"])
+                self.leaves.wave("right")
+                motions.nod(self.head, times=1, depth=0.08)
+                self.rest_lift = self.head.lift
+
+            self.later(speak)
+            self.post_event("morning", goal=goal, **{k: plan.get(k) for k in
+                                                     ("title", "body", "speech", "activity", "source", "weather")})
+
+        def set_badge(self, docked):
+            was = self.badge_docked
+            if not (was and not docked and self.mode in ("idle", "review")):
+                return super().set_badge(docked)
+            self.badge_docked = docked
+            print("  [badge] taken off the dock")
+            if self.greeted_on != date.today():
+                self.start_day()                   # the first time today: the whole morning
             else:
-                super()._on_arrival()
+                self.face.show("happy")
+                motions.nod(self.head, times=1, depth=0.08)
+                self.rest_lift = self.head.lift
+                self.say(advice.badge_taken(self.goal_today()))
 
         # ---- 1. eating, then their reaction, then 2. promise + debt -----------------
         def act_eat(self, minutes):
@@ -223,29 +343,84 @@ def make_plus_class(Demo, web_url):
                 self.face.show("eat_shut")
                 self.head.move(lift=0.6, duration=0.22, ease=ease_out)
 
+        def leaf_mood(self, got, goal):
+            """The leaves tell the goal: met = flap up and down, then stay up;
+            missed = sink down and stay there."""
+            if got >= goal:
+                print(f"  [leaves] goal met ({got}/{goal}): happy flap")
+                self.face.show("happy")
+                self.leaves.happy()
+            else:
+                print(f"  [leaves] goal missed ({got}/{goal}): drooping")
+                self.leaves.sad()
+
+        def replay_today(self):
+            self._replaying = True                 # their replay ends with do_home(): no second meal
+            try:
+                super().replay_today()
+            finally:
+                self._replaying = False
+
         def do_home(self):
+            """Eat, show the mood, then ONE summary (Gemini) instead of several lines."""
+            s = self.today_summary()
+            if self._replaying or s is None:
+                return super().do_home()
             debt_before = self.web.get("debt")
             was_sulking = self.sulking or self.sulk_shown
-            s = self.today_summary()
-            if s is not None and s.bright_minutes >= 5:   # nothing to eat on a dark day
+            self.store.update_day(self.today(), **s.to_dict())
+            goal, got = self.goal_today(), round(s.bright_minutes)
+            self.show_text(f"{got} / {goal} min", "yum...")
+            if got >= 5:                           # nothing to eat on a dark day
+                self.voice.say(f"Yum! {got} minutes of sunshine.")
                 self.act_eat(s.bright_minutes)
-            super().do_home()                      # the teammates' reaction, unchanged
-            if s is None:
+            else:
+                self.voice.say("Hmm, hardly any sunshine today.")
+            if s.state == "too_much":
+                motions.worried(self.head, self.face)
+            else:
+                motions.by_state(s.state)(self.head, self.face, s.score)
+            self.leaf_mood(got, goal)
+            self.rest_lift = self.head.lift
+            self.show_text(f"{got} / {goal} min", "thinking about\nyour day...")
+            if self._summary_busy:
                 return
-            threading.Thread(target=self._after_home, args=(debt_before, was_sulking), daemon=True).start()
+            self._summary_busy = True
+            threading.Thread(target=self._summary_thread, args=(got, goal, s.state, debt_before, was_sulking),
+                             daemon=True).start()
 
-        def _after_home(self, debt_before, was_sulking):
-            time.sleep(3.0)                        # the web page re-reads the day file within ~1.5 s
-            s = self.fetch_web()
-            if not s:
-                return
-            lines = promise_and_debt_lines(s, debt_before)
-            if was_sulking and not s.get("sulking"):
-                lines.insert(0, UNSULK_LINE)
-                self.sulk_shown = False
-            for line in lines:
-                self.wait_voice()
-                self.voice.say(line)
+        def _summary_thread(self, got, goal, mood, debt_before, was_sulking):
+            try:
+                time.sleep(2.5)                    # the web page re-reads the day file within ~1.5 s
+                state = self.fetch_web() or {}
+                goal = int(state.get("today_goal") or goal)
+                notes, first = [], []
+                debt = state.get("debt", 0)
+                if debt_before and debt_before > 0 and debt == 0:
+                    notes.append("Today also paid off all of their sunlight debt: say 'we're even!'.")
+                elif debt and debt > 0:
+                    notes.append(f"Mention briefly that they still owe you {debt} minutes of sunlight debt.")
+                if mood == "too_much":
+                    notes.append("They got a lot of UV today: remind them about sunscreen and shade.")
+                if was_sulking and not state.get("sulking"):
+                    first.append(UNSULK_LINE)
+                    self.sulk_shown = False
+                msg = talk.day_summary(state, got, goal, talk.api_key(), notes, first)
+                print(f"  [plus] summary ({msg['source']}): {msg['speech']}")
+                self.wait_voice(10)
+
+                def speak():
+                    self.say_line(msg["title"], msg["body"], msg["speech"])
+                    if got >= goal:
+                        self.leaves.happy(times=1)
+                        motions.nod(self.head, times=2, depth=0.1)
+                    self.rest_lift = self.head.lift
+
+                self.later(speak)
+                self.post_event("summary", got=got, goal=goal,
+                                **{k: msg.get(k) for k in ("title", "body", "speech", "source", "low")})
+            finally:
+                self._summary_busy = False
 
         # ---- 4. talking ---------------------------------------------------------------
         def _wrap_knob(self):
@@ -274,25 +449,37 @@ def make_plus_class(Demo, web_url):
         def do_talk(self):
             key = talk.api_key()
             if not key:
-                print("  [talk] no Groq key: put it in GROQ_API_KEY or ~/dlight_badge/groq_key.txt "
-                      "(free at https://console.groq.com/keys)")
+                print("  [talk] no AI key: run deploy/set_gemini_key.sh (Gemini, free at "
+                      "https://aistudio.google.com/apikey) or put a Groq key in ~/dlight_badge/groq_key.txt")
                 self.say_line("Can't hear yet", "no API key", "I can't hear you yet. My listening key is missing.")
                 return
             self.mode, self.review_offset = "idle", 0
+            if hasattr(self.voice, "stop"):
+                self.voice.stop()                  # stop talking before listening
+            self.listening = True
             print(f"  [talk] listening for {talk.RECORD_S:.0f} s")
             self.face.show("surprised")
             self.head.move(pan=0, lift=0.75, duration=0.4, ease=ease_out)      # perk up: listening
             self.screen.show("Listening...", "Talk to me!")
             try:
-                wav = talk.record()
+                try:
+                    talk.beep()                    # "go ahead": the head has stopped moving
+                    wav = talk.record()
+                finally:
+                    self.listening = False
                 self.face.show("neutral")
                 self.screen.show("Thinking...", "")
-                heard = talk.transcribe(wav, key)
+                if talk.provider() == "gemini":          # one call: hears and answers
+                    heard, answer = self.conversation.reply_audio(wav, self.fetch_web(), key)
+                else:
+                    heard = talk.transcribe(wav, key)
+                    answer = "" if len(heard.strip(" .!?")) < 2 else None
                 print(f"  [talk] heard: {heard!r}")
-                if len(heard.strip(" .!?")) < 2:
+                if not answer and len(heard.strip(" .!?")) < 2:
                     self.say_line("Hmm?", "didn't catch that", "Sorry, I didn't catch that. Double-click my knob and try again.")
                     return
-                answer = self.conversation.reply(heard, self.fetch_web(), key)
+                if answer is None:
+                    answer = self.conversation.reply(heard, self.fetch_web(), key)
             except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
                 print(f"  [talk] failed: {e}")
                 self.face.show("worried")
@@ -314,53 +501,6 @@ def make_plus_class(Demo, web_url):
             except OSError:
                 pass
 
-        # ---- 5. care: water, soil, petting ---------------------------------------------
-        def act_care(self, action, outcome):
-            """Act out what care.py decided. No step moves a servo faster than the
-            jubilant routine's shimmy (about 100 degrees a second)."""
-            if (action, outcome) not in care.LINES:
-                print(f"  [care] unknown: {action} {outcome}")
-                return
-            print(f"  [care] {action}: {outcome}")
-            self.mode, self.review_offset = "idle", 0
-            h, f = self.head, self.face
-            if outcome == "refused":                       # sulking: same turn-away as act_sulk
-                side = -SULK_PAN if self.tracker.target >= 0 else SULK_PAN
-                f.show("sulky")
-                h.move(pan=side, lift=SULK_LIFT + 0.1, duration=0.9, ease=ease_in_out)
-            elif outcome == "just_right" or outcome == "delighted":
-                f.show("happy")
-                h.move(pan=0, lift=1.0, duration=0.6, ease=ease_out)
-                for a in (12, -12, 12, -12, 0):           # a happy sway
-                    h.move(pan=a, duration=0.25, ease=ease_in_out)
-            elif outcome == "fresh":
-                f.show("happy")
-                h.move(pan=0, lift=0.3, duration=0.7, ease=ease_in_out)   # dip into the new soil
-                h.move(lift=1.0, duration=0.9, ease=ease_out_back)        # and spring up
-            elif outcome == "too_much" or outcome == "enough":
-                f.show("worried")
-                h.move(lift=0.55, duration=0.4, ease=ease_out)             # pull back
-                for a in (15, -15, 15, -15, 0):                            # shake it off
-                    h.move(pan=a, duration=0.18, ease=ease_in_out)
-            elif outcome == "drowning":
-                f.show("soggy")
-                for a in (8, -8, 8, 0):
-                    h.move(pan=a, duration=0.15, ease=ease_in_out)
-                h.move(lift=0.2, duration=1.2, ease=ease_in_out)          # droop under the weight
-            elif outcome == "too_little":
-                f.show("neutral")
-                h.move(pan=0, lift=0.7, duration=0.5, ease=ease_out)       # perks up a little
-            elif outcome == "wasted":
-                f.show("neutral")
-                h.move(pan=20, lift=0.8, duration=0.4, ease=ease_in_out)   # a puzzled tilt
-                h.move(pan=0, duration=0.4, ease=ease_in_out)
-            else:                                          # hint_*: leans in, then says what's wrong
-                f.show("neutral")
-                h.move(pan=0, lift=0.8, duration=0.5, ease=ease_out)
-                motions.nod(h, times=1, depth=0.08)
-            self.rest_lift = h.lift
-            self.say_line(CARE_TITLES[outcome], action, care.LINES[(action, outcome)])
-
         # ---- helpers ------------------------------------------------------------------
         def wait_voice(self, limit=20.0):
             """Their voice cuts off whatever is playing, so wait for the reaction to finish."""
@@ -370,22 +510,43 @@ def make_plus_class(Demo, web_url):
                 time.sleep(0.2)
             time.sleep(0.4)
 
+        def shutdown(self):
+            try:
+                self.leaves.release()
+            except Exception:
+                pass
+            super().shutdown()
+
         def say_line(self, title, body, speech):
             from sunflower.logic import advice
             self.say(advice.Message(title, body, speech))
 
         def handle_command(self, line):
             parts = line.strip().lower().split()
-            if parts == ["sulk"]:
+            if parts == ["_plus"]:
+                while True:
+                    try:
+                        fn = self._later.get_nowait()
+                    except queue.Empty:
+                        break
+                    try:
+                        fn()
+                    except Exception as e:     # one bad step must not stop the flower
+                        print(f"  [plus] {e}")
+            elif len(parts) == 2 and parts[0] == "leaves" and parts[1] in leaf_moods.MOODS:
+                leaf_moods.act(self.leaves, parts[1])
+            elif parts == ["newday"]:
+                self.do_act("reset")
+            elif parts == ["start"]:
+                self.start_day()
+            elif parts == ["sulk"]:
                 self.act_sulk()
-            elif len(parts) == 3 and parts[0] == "care":
-                self.act_care(parts[1], parts[2])
             elif parts == ["talk"]:
                 self.do_talk()
             elif parts == ["web"]:
                 s = self.fetch_web()
                 print("  [plus] " + (json.dumps({k: s.get(k) for k in (
-                    "today_sun", "today_goal", "today_promised", "debt", "streak", "health", "sulking", "message")})
+                    "today_sun", "today_goal", "debt", "streak", "health", "sulking", "message")})
                     if s else "web flower not reachable"))
             else:
                 super().handle_command(line)
@@ -416,8 +577,9 @@ def main(argv=None):
         sys.exit("flower_plus: flower_demo.py not found; give --flower-demo PATH")
     demo = load_flower_demo(path)
     demo.DEMO_CMDS["talk"] = "talk"        # his endpoint checks this table, so POST {"cmd":"talk"} works too
-    for action, outcome in care.LINES:     # and the web app's "care <action> <outcome>"
-        demo.DEMO_CMDS[f"care {action} {outcome}"] = f"care {action} {outcome}"
+    demo.DEMO_CMDS["start"] = "start"      # the morning, as if the badge had just left the dock
+    for mood in ("happy", "sad", "rest", "wake", "wave"):   # the arm leaves alone, for testing
+        demo.DEMO_CMDS["leaves_" + mood] = "leaves " + mood
     print(f"[plus] using {path}; web flower at {args.web}")
 
     make_demo_class = demo.make_demo_class
