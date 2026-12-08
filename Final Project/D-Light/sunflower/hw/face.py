@@ -122,6 +122,11 @@ class Face:
     def __init__(self, sim: bool = False):
         self.sim = sim
         self.current = None
+        self.shown_at = 0.0               # when the current face started (its animation's t = 0)
+        self._last_tick = -1e9
+        self._last_bytes = None           # the frame on the OLED now, to skip writes that change nothing
+        self._fails, self._retry_at = 0, 0.0  # failed writes in a row; no write before this time
+        self.ok = not sim                 # the OLED took the last frame
         if not sim:
             import board
             import adafruit_ssd1306
@@ -135,26 +140,67 @@ class Face:
             except (OSError, ValueError) as e:   # unplugged (ValueError = no answer at the address): keep running, print faces
                 print(f"  [face] OLED not found on mux ch {C.OLED_MUX_CHANNEL} ({e}); faces go to the log")
                 self.sim = True
+                self.ok = False
 
     def _push(self, img):
+        """Write a frame. A failed write (a glitch on the shared I2C bus, a loose cable) no
+        longer turns the OLED off for good: it waits a moment, sets the display up again and
+        carries on. Only after many failures in a row does it give up (faces to the log)."""
+        import time
+        now = time.monotonic()
+        if now < self._retry_at:
+            return
         try:
+            if self._fails:
+                self.oled.init_display()          # after a glitch the display may need its setup again
             self.oled.image(img)
             self.oled.show()
-        except OSError as e:                     # cable came loose while running
-            print(f"  [face] OLED write failed ({e}); faces go to the log from now on")
-            self.sim = True
+            self._last_bytes = img.tobytes()
+            if self._fails:
+                print(f"  [face] OLED back after {self._fails} failed write(s)")
+            self._fails = 0
+            self.ok = True
+        except OSError as e:
+            self._fails += 1
+            self.ok = False
+            self._last_bytes = None
+            if self._fails in (1, 10):
+                print(f"  [face] OLED write failed ({e}); trying again")
+            if self._fails >= 200:                # gone for real: faces go to the log
+                print("  [face] OLED keeps failing; faces go to the log from now on")
+                self.sim = True
+            self._retry_at = now + min(5.0, 0.5 * self._fails)
 
     def show(self, face: str):
         if face == self.current:
             return
+        import time
         self.current = face
+        self.shown_at = time.monotonic()
         if self.sim:
             print(f"  [face] {face}")
             return
         from PIL import Image, ImageDraw
-        img = Image.new("1", (C.OLED_WIDTH, C.OLED_HEIGHT))
-        draw_face(ImageDraw.Draw(img), C.OLED_WIDTH, C.OLED_HEIGHT, face)
+        from .face_anim import MOODS, render
+        if face in MOODS and C.FACE_ANIMATE:
+            img = render(face, 0.0)
+        else:
+            img = Image.new("1", (C.OLED_WIDTH, C.OLED_HEIGHT))
+            draw_face(ImageDraw.Draw(img), C.OLED_WIDTH, C.OLED_HEIGHT, face)
         self._push(img)
+
+    def tick(self, now: float, look: float | None = None, **kw):
+        """Next animation frame of the current face (call from the main loop: the OLED shares the
+        I2C bus). look: -1..1 where the person is, None = nobody; kw: breath, beat, side
+        (face_anim.render). Writes only when it changed."""
+        from .face_anim import MOODS, render
+        if (self.sim or not C.FACE_ANIMATE or self.current not in MOODS
+                or now - self._last_tick < 1.0 / C.FACE_FPS):
+            return
+        self._last_tick = now
+        img = render(self.current, now - self.shown_at, look, **kw)
+        if img.tobytes() != self._last_bytes:
+            self._push(img)
 
     def show_review(self, face: str, label: str, minutes, scores: list, selected: int):
         self.current = f"review:{face}"           # differs from any face, so show() redraws

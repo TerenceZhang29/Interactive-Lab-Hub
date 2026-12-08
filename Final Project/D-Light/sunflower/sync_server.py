@@ -38,9 +38,10 @@ def parse_payload(body: dict, server_now: float | None = None) -> list[Sample]:
 
 def start(store: Store, on_sync: Callable[[str], None], state: Callable[[], dict] | None = None,
           today: Callable[[], dict] | None = None,
-          command: Callable[..., None] | None = None) -> ThreadingHTTPServer:
+          command: Callable[..., None] | None = None,
+          light: Callable[[], dict] | None = None, port: int | None = None) -> ThreadingHTTPServer:
     """Starts in a background thread. `on_sync(day)` is called after new data arrives.
-    state / today: build the app's JSON; command(kind, value): queue "promise" / "replay" for the flower."""
+    state / today: build the app's JSON; light: the flashlight now (PocketSun.info); command(kind, value): queue "promise" / "replay" for the flower."""
 
     class Handler(BaseHTTPRequestHandler):
         def _reply(self, code: int, obj: dict):
@@ -71,6 +72,8 @@ def start(store: Store, on_sync: Callable[[str], None], state: Callable[[], dict
                 self._reply(200, {"ok": True})
             elif self.path == "/api/state" and state:
                 self._reply(200, {"ok": True, **state()})
+            elif self.path == "/api/light" and light:
+                self._reply(200, {"ok": True, **light()})
             elif self.path == "/api/today" and today:
                 self._reply(200, {"ok": True, **today()})
             else:
@@ -91,6 +94,17 @@ def start(store: Store, on_sync: Callable[[str], None], state: Callable[[], dict
                                              f"minutes must be {C.PROMISE_MIN_MIN}-{C.PROMISE_MAX_MIN}"})
                 command("promise", minutes)
                 return self._reply(200, {"ok": True, "promise_min": minutes})
+            if self.path == "/api/sending" and command:  # the bridge is about to send a day (slowly, for the show)
+                try:
+                    body = self._body()
+                    info = {"records": int(body.get("records") or 0),
+                            "bright_minutes": float(body.get("bright_minutes") or 0),
+                            "seconds": max(1.0, min(90.0, float(body.get("seconds") or 35))),
+                            "demo": body.get("demo") or None, "source": str(body.get("source") or "badge")}
+                except (ValueError, TypeError, AttributeError) as e:
+                    return self._reply(400, {"ok": False, "error": str(e)})
+                command("sending", info)
+                return self._reply(200, {"ok": True})
             if self.path == "/api/act" and command:      # demo controls on the web page
                 try:
                     what = self._body().get("do")
@@ -135,6 +149,6 @@ def start(store: Store, on_sync: Callable[[str], None], state: Callable[[], dict
         def log_message(self, *args):
             pass
 
-    srv = ThreadingHTTPServer((C.SYNC_HOST, C.SYNC_PORT), Handler)
+    srv = ThreadingHTTPServer((C.SYNC_HOST, C.SYNC_PORT if port is None else port), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
