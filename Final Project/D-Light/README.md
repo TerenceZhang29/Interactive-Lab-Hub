@@ -438,15 +438,15 @@ Everything needed to rebuild D-Light, by part:
 
 ## 8. Team Contributions
 
-> **TODO (team):** who did what. Every member should be listed.
->
-> | Member | Contribution |
-> |---|---|
-> | Jiesen Huang | |
-> | Serena Tsai | |
-> | Yuge Xu | |
-> | Youzhu Jin | |
-> | Zijii Zhang | |
-> | Terence Zhang | |
+| Member | Contribution |
+|---|---|
+| Jiesen Huang | The whole wearable badge: hardware, CircuitPython firmware, data format and fake-data generator, the dock bridge on the Pi, the demo mode, and the badge enclosure and dock cradle. Edited the functional check-off video. |
+| Serena Tsai | The web flower (web page, "Talk to the flower") and the project documentation. |
+| Yuge Xu | The sunflower program on the Raspberry Pi (servos, motion, proximity tracking, OLED face, knob, voice, sync server), CAD for the printed flower parts and leaves, system integration, and the team repository. |
+| Youzhu Jin | **TODO (team)** |
+| Zijii Zhang | **TODO (team)** |
+| Terence Zhang | Brought the team's work together in this repository, edited the final video, and prepared this write-up for submission. |
+
+> **TODO (team):** this table was drafted from the team's repositories and documents. Each member, please check your row, and fill in the two empty ones.
 
 ---
