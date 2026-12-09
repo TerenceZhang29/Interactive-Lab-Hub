@@ -347,7 +347,28 @@ The complete system should demonstrate the following interactions:
 
 ### 4.2 Functional Prototype Demonstration
 
-[Insert videos or photos demonstrating the actual working interaction.]
+[![D-Light final video: the flower reacting after the badge is docked](assets/video/d-light-final-poster.jpg)](assets/video/d-light-final.mp4)
+
+[Watch or download the MP4](assets/video/d-light-final.mp4) · 2:37 · 1920×1080 · original sound, no music
+
+The video follows one day with D-Light. Most of it was filmed with the final prototype on December 9, 2026. The showcase part is from the class showcase on December 7. There is no narration. The on-screen text says what each shot shows, and the conversation lines are copied from the web page in the shot.
+
+| Time | Chapter | What you see |
+|---|---|---|
+| 0:00 | Title | |
+| 0:04 | How it works | The daily user flow poster |
+| 0:11 | Inside the flower | Exploded design render. The render shows a red pot; the built pot is blue. |
+| 0:18 | 01 · Daytime: wear the badge | The flower-shaped badge in hand |
+| 0:26 | 02 · Evening: dock it to feed the flower | Badge plugged into the magnetic USB-C cable; the badge reads "Sending…" |
+| 0:42 | 03 · Reaction | The flower moves after the dock; its OLED face smiles |
+| 1:10 | 04 · Presence | The head turns toward a hand; with a light held to it, the drooping flower lifts its head |
+| 1:29 | 05 · Web | The web page with live light from the docked badge |
+| 1:45 | 06 · Conversation | "Talk to the flower" on the web page, with its answer |
+| 1:54 | 07 · Vitamin D check-in | Skin tone and exposed skin chosen with the joystick; the Pi's screen shows the estimate |
+| 2:10 | 08 · Showcase, Dec 7 | Visitors trying the prototype |
+| 2:22 | Final prototype | Badge, flower, Pi and web page on one desk |
+
+The video was cut with ffmpeg. The edit list, build script and text renderer are in [`video/`](video/).
 
 ### 4.3 Human Interaction Testing
 
