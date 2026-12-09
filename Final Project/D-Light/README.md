@@ -253,11 +253,11 @@ We successfully tested:
 - Communication between the Raspberry Pi and external components
 
 This initial technical test confirmed that the core interaction loop—sensor input leading to physical movement—was feasible.
-![alt text](pi-sensor-servo-test.png)
+![Raspberry Pi driving a sensor and a servo in the first technical test](pi-sensor-servo-test.png)
 
 Before the final sunflower body was fully assembled, we also used substitute materials and simple props to simulate the sunflower and test the connection between movement and physical form. This allowed us to evaluate how the servo-driven motion might translate into sunflower behavior before completing the final build.
-![alt text](sunflower-simulation-01.png)
-![alt text](sunflower-simulation-02.png)
+![Stand-in sunflower made from simple props, first view](sunflower-simulation-01.png)
+![Stand-in sunflower made from simple props, second view](sunflower-simulation-02.png)
 
 ### 3.3 Physical Development of the Sunflower
 
@@ -274,7 +274,7 @@ The physical build process also helped us consider practical questions such as:
 - how stable the structure needs to be
 - and how the expressive behavior would be perceived by users
 
-![alt text](sunflower-assembly.png)
+![Assembling the physical sunflower](sunflower-assembly.png)
 
 ### 3.4 Wearable Badge Development
 
@@ -312,7 +312,13 @@ The proposed data structure includes docking information, individual light and U
 
 A Python-based synthetic data generator was developed to simulate sunny, overcast, and indoor scenarios. This allows other system components to be developed and tested without depending on the completion of the full badge firmware.
 
-The initial sensor tests and data specification establish a foundation for the next stage of development. Outdoor UV validation, complete on-device data logging, and Raspberry Pi docking integration remain to be tested.
+The initial sensor tests and data specification were the foundation for the next stage of development. On-device logging and docking to the Raspberry Pi were then built: the badge logs one record a minute, and a bridge on the Pi uploads the records when the badge is docked (see [`badge/firmware/`](badge/firmware/README.md) and [`badge/dock/`](badge/dock/README.md)). A demo mode lets visitors choose a sunny or a dark day with the badge's buttons, without waiting for a real day of sunlight ([`DEMO.md`](badge/dock/demo/DEMO.md)).
+
+#### Enclosure
+
+The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`badge/enclosure/`](badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#42-functional-prototype-demonstration) from 0:18.
+
+![Badge enclosure model as worn, with the plain lid and the flower lid](badge/enclosure/out/badge_worn.png)
 
 **Development References:**
 
@@ -320,8 +326,6 @@ The initial sensor tests and data specification establish a foundation for the n
 - [Sensor Testing Firmware](badge/firmware/bringup_test.py)
 - [Badge Data Format](badge/data-format.md)
 - [Synthetic Data Generator](badge/tools/fake_badge_data.py)
-
-*Insert photographs of the badge hardware and sensor test results here*
 
 ---
 
@@ -389,6 +393,60 @@ The project requires participation from real users.
 - Interaction failures or usability issues.
 - Design modifications based on testing.
 
-[Add actual participants, procedure, observations, and results after testing.]
+**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#42-functional-prototype-demonstration) (from 2:10) was filmed there.
+
+> **TODO (team):** fill in before submitting:
+> - **Participants:** how many people tried it, and who they were (classmates, guests).
+> - **Procedure:** what we asked them to do (for example: dock the badge, guess what the flower's movement means, ask the flower a question).
+> - **Observations:** what they understood at once, where they got stuck, quotes.
+> - **Changes made after testing:** what we changed because of what we saw.
+
+---
+
+## 5. Technical Development: Code and Files
+
+Everything needed to rebuild D-Light, by part:
+
+| Part | What it does | Where |
+|---|---|---|
+| Badge firmware | CircuitPython on the ESP32-S3 Reverse TFT Feather: logs light and UV once a minute, answers the dock, demo days | [`badge/firmware/`](badge/firmware/README.md), record layout in [`RECORD_LAYOUT.md`](badge/firmware/RECORD_LAYOUT.md) |
+| Dock bridge | Runs on the sunflower's Raspberry Pi; reads the docked badge and posts its records to the sunflower program | [`badge/dock/`](badge/dock/README.md), demo mode in [`badge/dock/demo/`](badge/dock/demo/DEMO.md) |
+| Badge enclosure and dock cradle | Parametric case, flower lid and cable cradle (STL files included) | [`badge/enclosure/`](badge/enclosure/README.md) |
+| Sunflower program | Raspberry Pi 5: servos for the head, OLED face, three proximity sensors, knob, voice, sync server | Team repository [Yuge-225/D-Light](https://github.com/Yuge-225/D-Light) |
+| Second Pi ("jarvis") | Joystick and Mini PiTFT next to the flower. It first ran the rhythm game, then the vitamin D check-in replaced it | [`jarvis/`](https://github.com/Yuge-225/D-Light/tree/day-flow-web-badge/jarvis) in the team repository |
+| Web flower | Browser page fed by the same data: today's sunlight, growth, streak, "Talk to the flower" | [`web/`](web/README.md) |
+| Flower face | Printable faceplate for the OLED | [`flower_face/`](flower_face/) |
+| Final video | Edit list, ffmpeg build script and text renderer | [`video/`](video/) |
+
+---
+
+## 6. Iteration
+
+> **TODO (team):** a few sentences on how the design changed. Changes that are already visible in the repository and could be written up:
+> - Wireless transfer replaced by magnetic USB-C docking (section 3.4).
+> - A demo mode added so visitors could see a sunny and a dark day in a minute ([`DEMO.md`](badge/dock/demo/DEMO.md)).
+> - On the second Pi, the vitamin D check-in replaced the rhythm game (team repository, commit `dad51b0`).
+> - What changed after the functional check-off and after the December 7 showcase.
+
+---
+
+## 7. Reflections
+
+> **TODO (team):** what we learned, and what we wish we had known at the start.
+
+---
+
+## 8. Team Contributions
+
+> **TODO (team):** who did what. Every member should be listed.
+>
+> | Member | Contribution |
+> |---|---|
+> | Jiesen Huang | |
+> | Serena Tsai | |
+> | Yuge Xu | |
+> | Youzhu Jin | |
+> | Zijii Zhang | |
+> | Terence Zhang | |
 
 ---
