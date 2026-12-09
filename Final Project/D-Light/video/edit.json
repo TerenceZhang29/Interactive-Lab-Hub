@@ -1,0 +1,77 @@
+{
+  "footage": "/Users/terence/Downloads",
+  "output": "D-Light-final.mp4",
+  "loudnorm": false,
+  "segments": [
+    {"kind": "title", "duration": 4.5, "kicker": "Interactive Device Design · Fall 2026",
+     "title": "D-Light", "body": "A sunflower powered by the sunlight you collect.",
+     "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
+     "fade_in": 0.6, "text_in": 0.2},
+
+    {"kind": "wide", "src": "D-Light-video/assets/user_flow.png", "duration": 7, "fit": "contain",
+     "kicker": "How it works", "title": "One day with D-Light",
+     "body": "Wear the badge, collect sunlight, dock it in the evening. The flower shows how you did."},
+
+    {"kind": "wide", "src": "WhatsApp Image 2026-12-09 at 16.56.39.jpeg", "duration": 6.5, "fit": "contain",
+     "kicker": "Design render", "title": "Inside the flower",
+     "body": "Servos move the head and leaves, an OLED shows its face, three proximity sensors watch the room, and a Raspberry Pi runs it all."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 4.0, "out": 12.0, "volume": 0.7,
+     "kicker": "01 · Daytime", "title": "Wear the badge",
+     "body": "The flower-shaped badge logs light and UV once a minute while you go about your day."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 19.0, "out": 35.0, "volume": 0.7,
+     "kicker": "02 · Evening", "title": "Dock it to feed the flower",
+     "body": "The magnetic USB-C cable sends the day's records to the Raspberry Pi. The badge reads “Sending…”"},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4", "in": 14.0, "out": 30.0, "volume": 0.6,
+     "kicker": "03 · Reaction", "title": "A bright day, a lively flower",
+     "body": "The more bright minutes you collected, the bigger it moves. After a dark day it barely stirs."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4", "in": 36.0, "out": 48.0, "volume": 0.6,
+     "kicker": "03 · Reaction", "title": "A face for your day",
+     "body": "The OLED face smiles after a sunny day and looks sad after a dark one."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4", "in": 6.0, "out": 14.0, "volume": 0.6,
+     "kicker": "04 · Presence", "title": "It turns toward you",
+     "body": "Three proximity sensors on the pot tell it which side your hand is on."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4", "in": 22.0, "out": 33.0, "volume": 0.6,
+     "kicker": "04 · Presence", "title": "Light wakes it up",
+     "body": "Hold a light to it and the drooping flower lifts its head and opens its leaves."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 78.5, "out": 95.0, "volume": 0.6,
+     "kicker": "05 · Web", "title": "Your day on the web",
+     "body": "Live light from the docked badge, today's minutes against your goal, and your streak."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.05.mp4", "in": 19.0, "out": 27.5, "volume": 0.6,
+     "kicker": "06 · Conversation", "title": "Talk to the flower",
+     "body": "Ask it anything. It answers aloud, using your sunlight data and today's weather.",
+     "subs": [[0.4, 3.9, "“Hi sunflower, can you tell me the weather in your city today?”"],
+              [4.0, 8.3, "Flower: “It is mainly clear and 48 degrees in New York City right now. I am just sitting here pining for more sunshine.”"]]},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.41.30.mp4", "in": 8.0, "out": 19.0, "volume": 0.6,
+     "kicker": "07 · Vitamin D check-in", "title": "Tell it about your skin",
+     "body": "With the joystick, pick your skin tone and how much of your skin the sun reaches."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.41.30.mp4", "in": 45.5, "out": 50.5, "volume": 0.6,
+     "kicker": "07 · Vitamin D check-in", "title": "A rough estimate for today",
+     "body": "The Pi's screen sums it up. D-Light is a nudge to get outside, not a medical measurement."},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-07 at 19.35.37.mp4", "in": 0.5, "out": 9.0, "volume": 0.35,
+     "kicker": "08 · Showcase, Dec 7", "title": "Visitors tried it",
+     "body": "At the class showcase, people tried the badge, the flower and the web page."},
+
+    {"kind": "portrait", "src": "WhatsApp Image 2026-12-07 at 19.37.30.jpeg", "duration": 4,
+     "kicker": "08 · Showcase, Dec 7", "title": "Visitors tried it",
+     "body": "At the class showcase, people tried the badge, the flower and the web page.", "text_in": 0},
+
+    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.41.51.mp4", "in": 2.0, "out": 12.0, "volume": 0.5,
+     "kicker": "Final prototype", "title": "Badge, flower, Pi and web",
+     "body": "Everything working together on one desk."},
+
+    {"kind": "title", "duration": 5, "title": "D-Light", "body": "Feed the flower. Get some sun.",
+     "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
+     "fade_out": 1.0}
+  ]
+}
