@@ -1,4 +1,4 @@
-﻿# D-Light: A Sunflower Powered by Your Sunlight
+# D-Light: A Sunflower Powered by Your Sunlight
 
 **Course:** Interactive Device Design — Fall 2026
 
@@ -209,7 +209,7 @@ We also saw greater opportunities for technical exploration and interaction desi
 
 ### 2.4 Original Sketches
 
-![D-Light Concept Sketch](dlight-concept-sketch.png)
+![D-Light Concept Sketch](images/dlight-concept-sketch.png)
 
 ---
 
@@ -231,13 +231,13 @@ The intended interaction flow is:
 
 This interaction flow guided the development of both the hardware and the user experience.
 #### Storyboard 1 — Morning & Preparation
-![D-Light Morning and Preparation](storyboard-01-morning.png)
+![D-Light Morning and Preparation](images/storyboard-01-morning.png)
 
 #### Storyboard 2 — Daytime Sensing & Activities
-![D-Light Daytime Sensing and Activities](storyboard-02-daytime.png)
+![D-Light Daytime Sensing and Activities](images/storyboard-02-daytime.png)
 
 #### Storyboard 3 — Docking, Feedback & Voice Interaction
-![D-Light Docking, Feedback and Voice Interaction](storyboard-03-evening.png)
+![D-Light Docking, Feedback and Voice Interaction](images/storyboard-03-evening.png)
 
 ### 3.2 Early Prototyping and Technical Testing
 
@@ -253,11 +253,11 @@ We successfully tested:
 - Communication between the Raspberry Pi and external components
 
 This initial technical test confirmed that the core interaction loop—sensor input leading to physical movement—was feasible.
-![Raspberry Pi driving a sensor and a servo in the first technical test](pi-sensor-servo-test.png)
+![Raspberry Pi sensor and servo test](images/pi-sensor-servo-test.png)
 
 Before the final sunflower body was fully assembled, we also used substitute materials and simple props to simulate the sunflower and test the connection between movement and physical form. This allowed us to evaluate how the servo-driven motion might translate into sunflower behavior before completing the final build.
-![Stand-in sunflower made from simple props, first view](sunflower-simulation-01.png)
-![Stand-in sunflower made from simple props, second view](sunflower-simulation-02.png)
+![Sunflower motion simulation 1](images/sunflower-simulation-01.png)
+![Sunflower motion simulation 2](images/sunflower-simulation-02.png)
 
 ### 3.3 Physical Development of the Sunflower
 
@@ -274,7 +274,7 @@ The physical build process also helped us consider practical questions such as:
 - how stable the structure needs to be
 - and how the expressive behavior would be perceived by users
 
-![Assembling the physical sunflower](sunflower-assembly.png)
+![Sunflower assembly](images/sunflower-assembly.png)
 
 ### 3.4 Wearable Badge Development
 
@@ -312,20 +312,24 @@ The proposed data structure includes docking information, individual light and U
 
 A Python-based synthetic data generator was developed to simulate sunny, overcast, and indoor scenarios. This allows other system components to be developed and tested without depending on the completion of the full badge firmware.
 
-The initial sensor tests and data specification were the foundation for the next stage of development. On-device logging and docking to the Raspberry Pi were then built: the badge logs one record a minute, and a bridge on the Pi uploads the records when the badge is docked (see [`badge/firmware/`](badge/firmware/README.md) and [`badge/dock/`](badge/dock/README.md)). A demo mode lets visitors choose a sunny or a dark day with the badge's buttons, without waiting for a real day of sunlight ([`DEMO.md`](badge/dock/demo/DEMO.md)).
+The initial sensor tests and data specification were the foundation for the next stage of development. On-device logging and docking to the Raspberry Pi were then built: the badge logs one record a minute, and a bridge on the Pi uploads the records when the badge is docked (see [`code/badge/firmware/`](code/badge/firmware/README.md) and [`code/badge/dock/`](code/badge/dock/README.md)). A demo mode lets visitors choose a sunny or a dark day with the badge's buttons, without waiting for a real day of sunlight ([`DEMO.md`](code/badge/dock/demo/DEMO.md)).
 
 #### Enclosure
 
-The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`badge/enclosure/`](badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#42-functional-prototype-demonstration) from 0:18.
+The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`code/badge/enclosure/`](code/badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#8-final-design) from 0:18.
 
-![Badge enclosure model as worn, with the plain lid and the flower lid](badge/enclosure/out/badge_worn.png)
+![D-Light badge in its 3D-printed enclosure, connected to the dock by a USB-C cable](images/badge-docked.jpg)
+
+*The assembled badge: a 3D-printed enclosure with a sunflower-petal lid, the Reverse TFT display with its three buttons, the LTR390 light sensor window, and the magnetic USB-C dock connector.*
+
+![Badge enclosure model as worn, with the plain lid and the flower lid](code/badge/enclosure/out/badge_worn.png)
 
 **Development References:**
 
-- [Badge Design and Bring-Up Log](badge/README.md)
-- [Sensor Testing Firmware](badge/firmware/bringup_test.py)
-- [Badge Data Format](badge/data-format.md)
-- [Synthetic Data Generator](badge/tools/fake_badge_data.py)
+- [Badge Design and Bring-Up Log](code/badge/README.md)
+- [Sensor Testing Firmware](code/badge/firmware/bringup_test.py)
+- [Badge Data Format](code/badge/data-format.md)
+- [Synthetic Data Generator](code/badge/tools/fake_badge_data.py)
 
 ---
 
@@ -348,8 +352,186 @@ The complete system should demonstrate the following interactions:
 | UV exposure indicates a need for caution | Device displays a sun-protection reminder |
 | User turns and confirms the mood knob | Mood is recorded and the device presents a response |
 | User approaches the sunflower | Proximity sensing triggers a greeting or movement |
+| User picks skin tone and exposed skin with the joystick on the second Pi | The Pi's screen shows a vitamin D estimate |
 
 ### 4.2 Functional Prototype Demonstration
+
+The core loop was demonstrated to the teaching team over Zoom at the functional check-off (week of December 1).
+
+- On December 1, the real badge was worn outdoors and docked to the Raspberry Pi. The bridge transferred 493 records (about 45 minutes of bright light), and the sunflower reacted with its face, voice, and head movement.
+- Check-off procedure and troubleshooting steps: [CHECKOFF.md](code/badge/dock/demo/CHECKOFF.md)
+- Demo modes for visitors (long-press D1 = sunny day, D2 = dark day): [DEMO.md](code/badge/dock/demo/DEMO.md)
+
+**Check-off video:** [Functional check-off recording](https://drive.google.com/file/d/1Fq05nITxBRt0wu3K4A71bqWxx9-syFFB/view?usp=sharing)
+
+The final video, filmed with the finished prototype, is in [Section 8](#8-final-design).
+
+### 4.3 Human Interaction Testing
+
+**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#8-final-design) (from 2:10) was filmed there. Photos, videos and results are in [Section 7](#7-test-with-users).
+
+---
+
+## 5. Evidence of Technical Development
+
+All code, firmware, CAD, and deployment scripts used in the final design are archived in [`code/`](code/).
+
+### 5.1 System Architecture
+
+**Badge (ESP32-S3 + LTR390)** → logs lux + UV once per minute → **magnetic USB-C dock** → `badge_dock.py` bridge on the Pi → `POST /api/sync` → **sunflower app** (scoring → servos, OLED face, voice, leaves) + **web page** (port 8000)
+
+A second Raspberry Pi ("jarvis") with a joystick and a Mini PiTFT sits next to the flower and runs the vitamin D check-in. It first ran an optional rhythm game, which the check-in replaced.
+
+![Exploded view of the sunflower: faceplate, OLED, stem bracket, head servo, leaves and leaf servos, annular cover, base servo, internal mounting plate, pot housing, three VCNL4040 sensors, Raspberry Pi and base](images/exploded-view.png)
+
+*Exploded view of the physical sunflower. The numbers name the parts, from the flower faceplate (01) to the base that holds the Raspberry Pi (13).*
+
+### 5.2 Hardware
+
+| Part | Connection | Code |
+|---|---|---|
+| Raspberry Pi 5 (official 27 W supply into the Pi's own USB-C) | | |
+| Adafruit Servo pHAT (PCA9685) | Pi header; servo power from its USB-C | `code/sunflower/hw/servos.py` |
+| 2× MG90S servo (pan + tilt) | pHAT ch 0 = pan, ch 1 = tilt | `code/sunflower/motions.py` |
+| 2× servo for the leaves | pHAT ch 2 = left, ch 3 = right | `code/sunflower/hw/leaves.py` |
+| SparkFun Qwiic mux TCA9548A (0x70) | pHAT Qwiic → mux Main | |
+| 3× VCNL4040 proximity sensors | mux ch 3 / 6 / 7 (left / center / right) | `code/sunflower/hw/proximity.py`, `code/sunflower/tracker.py` |
+| OLED 128×32 (face + week bars) | mux ch 1 | `code/sunflower/hw/face.py` |
+| Adafruit I2C rotary encoder 4991 | mux ch 5 | `code/sunflower/hw/knob.py` |
+| USB speaker | any USB port; Piper TTS voice | `code/sunflower/hw/voice.py` |
+| USB webcam microphone | any USB port; records 7 s with `arecord` when the user talks to the flower on the web page | `code/web/talk.py` |
+| Second Raspberry Pi 5 ("jarvis") + Qwiic joystick (I2C 0x20) + Mini PiTFT 135×240 + USB speaker | Own power supply; vitamin D check-in | [`code/jarvis/dlight_health/jarvis_health.py`](code/jarvis/dlight_health/jarvis_health.py) |
+| Badge: Adafruit ESP32-S3 Reverse TFT Feather + LTR390 + 350 mAh LiPo | magnetic USB-C to the Pi | `code/badge/firmware/` |
+
+Wiring photos: [`code/docs/wiring/`](code/docs/wiring/). 3D-printed parts: [`code/3D_printings/`](code/3D_printings/), [`code/cad/`](code/cad/), [badge enclosure](code/badge/enclosure/). Laser-cut flower face and leaves: [`fabrication/`](fabrication/).
+
+### 5.3 3D-Printed Parts
+
+We printed every part on Bambu Lab printers (X1 Carbon and H2S) with a 0.4 mm nozzle, 15% grid infill, and an automatic brim. The sliced project files are in [`code/3D_printings/`](code/3D_printings/). They open in Bambu Studio with the settings below already applied, so a part can be reprinted without setting anything up again.
+
+| Part | Sliced file | Printer | Material | Layer height | Walls | Supports | Time | Filament |
+|---|---|---|---|---|---|---|---|---|
+| Pot body | `pot_body.gcode.3mf` | X1C | Bambu PLA Matte | 0.28 mm | 2 | None | 2 h 35 min | 143 g |
+| Pot ring | `pot_ring.gcode.3mf` | X1C | Bambu PLA Matte | 0.28 mm | 2 | None | 54 min | 44 g |
+| Bottom servo mount | `MG90S_base_fit.gcode.3mf` | X1C | Bambu PLA Matte | 0.20 mm | 2 | None | 28 min | 12 g |
+| Top servo support | `MG90S_support.gcode.3mf` | X1C | Bambu PLA Matte | 0.20 mm | 2 | Tree (auto) | 47 min | 19 g |
+| Stem (PLA) | `stem_v1.gcode.3mf` | H2S | Bambu PLA Matte | 0.20 mm | 3 | None | 1 h 43 min | 40 g |
+| Stem (PETG) | `stem_petg.gcode.3mf` | H2S | Bambu PETG Basic | 0.20 mm | 3 | None | 4 h 9 min | 37 g |
+
+The source models (`.stl`) are in the same folder. Note that `stem_v1` wobbled because the servo shaft carried all the side load, which led to the v2 base and stem described in Section 6.
+
+Parts generated from code:
+
+- **v2 base, v2 stem, and flower head**: [`code/cad/`](code/cad/) (build123d). Fit clearances are set once in `code/cad/params.py` (`FIT` and `PRESS`) and come from the calibration coupons in the same folder, printed in PLA at 0.2 mm with 15% infill and no supports.
+- **Badge enclosure and dock cradle**: [`code/badge/enclosure/`](code/badge/enclosure/), with ready-to-print STLs in `out/`.
+
+### 5.4 How the Sunflower Decides
+
+`code/sunflower/logic/exposure.py` turns a day of samples into:
+
+- **Bright minutes** (lux ≥ 1000), with a target of 30 minutes.
+- **UV dose → rough vitamin D estimate**, with a target of 600 IU.
+- **Score** = 0.7 × light + 0.3 × vitamin D.
+
+The head lifts at a score of 0.7 or above, stays neutral at 0.35 or above, and droops below that. A UV dose of 2 SED or more triggers a sunscreen reminder. The device estimates and suggests only; it does not diagnose.
+
+### 5.5 How to Run
+
+See [`code/README.md`](code/README.md) for how to run, deploy, and update the system. Quick start without hardware: `python3 -m sunflower.app --sim`. Tests: `python3 -m pytest -q tests`.
+
+### 5.6 Where Everything Is
+
+Everything needed to rebuild D-Light, by part:
+
+| Part | What it does | Where |
+|---|---|---|
+| Badge firmware | CircuitPython on the ESP32-S3 Reverse TFT Feather: logs light and UV once a minute, answers the dock, demo days | [`code/badge/firmware/`](code/badge/firmware/README.md), record layout in [`RECORD_LAYOUT.md`](code/badge/firmware/RECORD_LAYOUT.md) |
+| Dock bridge | Runs on the sunflower's Raspberry Pi; reads the docked badge and posts its records to the sunflower program | [`code/badge/dock/`](code/badge/dock/README.md), demo mode in [`code/badge/dock/demo/`](code/badge/dock/demo/DEMO.md) |
+| Badge enclosure and dock cradle | Parametric case, flower lid and cable cradle (STL files included) | [`code/badge/enclosure/`](code/badge/enclosure/README.md) |
+| Sunflower program | Raspberry Pi 5: servos for the head, OLED face, three proximity sensors, knob, voice, sync server | [`code/sunflower/`](code/sunflower/), team repository [Yuge-225/D-Light](https://github.com/Yuge-225/D-Light) |
+| Second Pi ("jarvis") | Joystick and Mini PiTFT next to the flower. It first ran the rhythm game, then the vitamin D check-in replaced it | [`code/jarvis/`](code/jarvis/README.md) |
+| Web flower | Browser page fed by the same data: today's sunlight, growth, streak, "Talk to the flower" | [`code/web/`](code/web/README.md) |
+| Flower face | Printable faceplate for the OLED | [`fabrication/flower_face/`](fabrication/flower_face/) |
+| Final video | Edit list, ffmpeg build script and text renderer | [`video/`](video/) |
+
+### 5.7 Build Order
+
+1. **Print the parts.** Print the small fit tests first, then the pot, ring, servo mounts and stem (settings in 5.3), and the badge case and dock cradle from [`code/badge/enclosure/out/`](code/badge/enclosure/out/).
+2. **Cut the faceplate and leaves.** Use the files in [`fabrication/`](fabrication/).
+3. **Build the flower.** Center the servos (`tools/servo_test.py --center`), fix the base servo mount in the pot, attach the stem, then fit the flower head and the two leaf servos.
+4. **Wire the electronics.** Put the Servo pHAT on the Raspberry Pi (ch 0/1 = head, ch 2/3 = leaves). Plug the pHAT's Qwiic into the mux's Main port and every other board into a mux channel (table in 5.2). Power the Pi from its own USB-C supply, not through the pHAT.
+5. **Set up the Pi.** Follow [`code/README.md`](code/README.md): install the voice model, calibrate the servos and leaves, install the boot services, then run the self-test.
+6. **Build the badge.** Put the board, light sensor and battery in the case, flash the firmware ([`code/badge/firmware/README.md`](code/badge/firmware/README.md)), and fix the cradle next to the pot.
+7. **Set up the second Pi** for the vitamin D check-in ([`code/jarvis/README.md`](code/jarvis/README.md)).
+8. **Check the loop.** Dock the badge, and the flower should react. Troubleshooting: [`CHECKOFF.md`](code/badge/dock/demo/CHECKOFF.md).
+
+---
+
+## 6. Evidence of Iteration
+
+| Problem found | Change made |
+|---|---|
+| Wireless badge-to-Pi transfer added complexity and failure points | Switched to a magnetic USB-C dock that both transfers data and charges the badge |
+| The first LTR390 reading after switching between light and UV modes sometimes returned 0 | Added a 0.25 s settling delay |
+| Powering the whole Pi through the Servo pHAT froze it when both servos moved | Gave the Pi its own 27 W supply |
+| The OLED on the mux Main port added pull-ups that broke the proximity-sensor reads | Moved every board except the pHAT onto mux channels |
+| The OLED failed after the boot-service setup (Dec 1) | Replaced the OLED and moved it to mux ch 1 |
+| Stem v1 wobbled because the servo shaft carried all the side load; hot glue let go | Designed stem v2 + base v2: a collar takes the side load, and the horn is screwed rather than glued |
+| The badge has no clock, so a reset loses the timing of earlier records | The bridge leaves out pre-restart records and reports how many it skipped |
+| Visitors could not see the flower react without waiting for a real day of sunlight | Added a demo mode: a badge button long press acts out a sunny or a dark day ([`DEMO.md`](code/badge/dock/demo/DEMO.md)) |
+| Classmates testing on Dec 7 saw that the product is about sunshine, but it did not explain what sunshine does for the body | Dec 9: linked sunlight to vitamin D. A personal vitamin D model, a Health tab on the web page, and vitamin D in the flower's morning brief and evening summary (team repository, commit `69d0860`) |
+| Classmates found the rhythm game on the second Pi abrupt and unrelated to the rest of the product | Dec 9: replaced it with a vitamin D check-in on the same joystick and Mini PiTFT, which fits the sunlight theme (team repository, commit `dad51b0`) |
+
+---
+
+## 7. Test with Users
+
+| | |
+|---|---|
+| Date / location | December 7, 2026, in class (final presentation / demo session) |
+| Participants | About 6–7 classmates outside our team. All agreed to appear in photos and video. |
+| What we observed | Participants tried the badge, the sunflower and the web page, and gave feedback on two points. |
+| What participants said | The product is about sunshine, but it does not say what sunshine does for the body. The rhythm game on the second Pi felt abrupt and unrelated to the product. |
+
+### Feedback and Our Response
+
+| # | Suggestion from participants | What we changed on Dec 9 |
+|---|---|---|
+| 1 | The product is about sunshine, but it is not clear what sunshine does for the body. | We linked sunlight to vitamin D. A personal vitamin D model estimates the daily need and how much comes from sun, food and supplements. The web page has a new Health tab, and the flower mentions vitamin D in its morning brief and evening summary. |
+| 2 | The rhythm game felt abrupt and had no connection to the product. | We replaced it with a vitamin D check-in on the same joystick and Mini PiTFT: today's sun, a supplement question, a food carousel and a result ring. The game's code stays in the repository. |
+
+After making these changes on December 9, we asked classmates to try the system again. They found the vitamin D explanation clearer.
+
+### Testing Photos
+
+| | |
+|---|---|
+| ![Classmates looking at the D-Light web page together](images/user-testing/test-01.jpg) | ![A classmate using the web page while a teammate explains](images/user-testing/test-02.jpg) |
+| ![A classmate trying the system while a teammate stands beside them](images/user-testing/test-03.jpg) | ![A classmate looking at the web page, with the sunflower and badge on the table](images/user-testing/test-04.jpg) |
+| ![A classmate trying the badge with a phone light while a teammate points at it](images/user-testing/test-05.jpg) | ![Two classmates going through the web page and the physical controls](images/user-testing/test-06.jpg) |
+| ![Classmates watching the sunflower move while a teammate operates the laptop](images/user-testing/test-07.jpg) | |
+
+*Photos from the December 7 session: classmates outside our team trying the badge, the sunflower, and the web page.*
+
+### Testing Videos
+
+- [Testing video 1](https://drive.google.com/file/d/1Xjs8fMmRUmXuSlzqWRpsD_-eon4OjpNH/view?usp=share_link)
+- [Testing video 2](https://drive.google.com/file/d/160E2UaDUlEmml15dASJHA5oVoRS8hnsF/view?usp=share_link)
+
+---
+
+## 8. Final Design
+
+### Final Prototype
+
+| | | |
+|---|---|---|
+| ![The final prototype on one desk: sunflower, docked badge, knob and laptop](images/final-design/final-01-setup.jpg) | ![The sunflower with its OLED face and leaves](images/final-design/final-02-flower.jpg) | ![The badge docked to the magnetic USB-C cable](images/final-design/final-03-badge-docked.jpg) |
+| ![The badge lit by a phone light while docked](images/final-design/final-04-badge-light.jpg) | ![The web page showing today's sunlight against the goal and the live light from the badge](images/final-design/final-05-web-sunlight.jpg) | ![The "Talk to the flower" panel on the web page](images/final-design/final-06-talk-to-flower.jpg) |
+
+*Photos of the final prototype: the whole setup, the sunflower, the docked badge, the badge under a phone light, the web page, and a conversation with the flower.*
+
+### Final Video
 
 [![D-Light final video: the flower reacting after the badge is docked](assets/video/d-light-final-poster.jpg)](assets/video/d-light-final.mp4)
 
@@ -374,64 +556,46 @@ The video follows one day with D-Light. Most of it was filmed with the final pro
 
 The video was cut with ffmpeg. The edit list, build script and text renderer are in [`video/`](video/).
 
-### 4.3 Human Interaction Testing
+---
 
-The project requires participation from real users.
+## 9. Reflection
 
-**Testing objectives:**
+### What we learned
 
-- Determine whether users understand the sunflower's expressive movements.
-- Observe whether users can successfully dock the badge.
-- Evaluate whether mood input is understandable and easy to use.
-- Assess whether feedback is understandable and actionable.
-- Identify confusing or unreliable interactions.
+**Hardware is fussy.** Most of our bugs showed up where parts meet: power, wiring and sensor timing. Each fix was small, but finding it took a while.
 
-**Evidence to collect:**
+**3D printing is also mechanics.** A flower on a servo has to stay up. Our first stem kept wobbling and tipping over because the servo shaft carried all the side load. We ended up redesigning the stem and base several times, adding a collar and screwing the horn in instead of gluing it.
 
-- Videos of participants interacting with the prototype.
-- Observations and user feedback.
-- Interaction failures or usability issues.
-- Design modifications based on testing.
+**Simpler is better.** Switching from wireless transfer to a magnetic USB-C dock removed a whole group of problems.
 
-**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#42-functional-prototype-demonstration) (from 2:10) was filmed there.
+**Users see what we can't.** We made a product about sunshine, but testers didn't know why sunshine matters for the body, and they found the rhythm game random. We were too close to the idea to notice. Their feedback led us to vitamin D and a vitamin D check-in.
 
-> **TODO (team):** fill in before submitting:
-> - **Participants:** how many people tried it, and who they were (classmates, guests).
-> - **Procedure:** what we asked them to do (for example: dock the badge, guess what the flower's movement means, ask the flower a question).
-> - **Observations:** what they understood at once, where they got stuck, quotes.
-> - **Changes made after testing:** what we changed because of what we saw.
+### What we wish we'd known
+
+Keep one shared repository from the start. Our code ended up in several repos, and near the end it was hard to tell which copy was the latest.
 
 ---
 
-## 5. Technical Development: Code and Files
+## 10. Team Contributions
 
-Everything needed to rebuild D-Light, by part:
-
-| Part | What it does | Where |
-|---|---|---|
-| Badge firmware | CircuitPython on the ESP32-S3 Reverse TFT Feather: logs light and UV once a minute, answers the dock, demo days | [`badge/firmware/`](badge/firmware/README.md), record layout in [`RECORD_LAYOUT.md`](badge/firmware/RECORD_LAYOUT.md) |
-| Dock bridge | Runs on the sunflower's Raspberry Pi; reads the docked badge and posts its records to the sunflower program | [`badge/dock/`](badge/dock/README.md), demo mode in [`badge/dock/demo/`](badge/dock/demo/DEMO.md) |
-| Badge enclosure and dock cradle | Parametric case, flower lid and cable cradle (STL files included) | [`badge/enclosure/`](badge/enclosure/README.md) |
-| Sunflower program | Raspberry Pi 5: servos for the head, OLED face, three proximity sensors, knob, voice, sync server | Team repository [Yuge-225/D-Light](https://github.com/Yuge-225/D-Light) |
-| Second Pi ("jarvis") | Joystick and Mini PiTFT next to the flower. It first ran the rhythm game, then the vitamin D check-in replaced it | [`jarvis/`](https://github.com/Yuge-225/D-Light/tree/day-flow-web-badge/jarvis) in the team repository |
-| Web flower | Browser page fed by the same data: today's sunlight, growth, streak, "Talk to the flower" | [`web/`](web/README.md) |
-| Flower face | Printable faceplate for the OLED | [`flower_face/`](flower_face/) |
-| Final video | Edit list, ffmpeg build script and text renderer | [`video/`](video/) |
+| Member | Contributions |
+|---|---|
+| Jiesen (Jason) Huang | Badge. Enclosure and fabrication. Sunflower program. Functional check-off. |
+| Serena Tsai | Structure and 3D printing. User testing. Documentation and README. Final video. |
+| Yuge Xu | Concept and exploration. Sunflower program. Web page and vitamin D. Structure and 3D printing. Final video. |
+| Youzhu Jin | Concept and exploration. User testing. Documentation and README. Final video. |
+| Zijii Zhang | Concept and exploration. Enclosure and fabrication. Structure and 3D printing. Final video. |
+| Terence Zhang | Badge. Enclosure and fabrication. Structure and 3D printing. Functional check-off. Final video. |
 
 ---
 
-## 6. Iteration
+## 11. Use of AI and Other Assistance
 
-> **TODO (team):** a few sentences on how the design changed. Changes that are already visible in the repository and could be written up:
-> - Wireless transfer replaced by magnetic USB-C docking (section 3.4).
-> - A demo mode added so visitors could see a sunny and a dark day in a minute ([`DEMO.md`](badge/dock/demo/DEMO.md)).
-> - On the second Pi, the vitamin D check-in replaced the rhythm game (team repository, commit `dad51b0`).
-> - What changed after the functional check-off and after the December 7 showcase.
+Our team used Claude (an AI assistant) during development in these places:
 
----
+- **Writing code.** Claude helped write the badge firmware, the dock bridge, the Raspberry Pi program for the sunflower, the web page and the vitamin D check-in.
+- **Debugging.** Claude helped us find and fix problems in both the hardware setup and the software.
+- **CAD and fabrication files.** Claude helped write the scripts that generate the 3D-printed parts and the laser-cut designs.
+- **Documentation.** Claude helped organize and format this README.
 
-## 7. Reflections
-
-> **TODO (team):** what we learned, and what we wish we had known at the start.
-
----
+Initial concept sketches and idea exploration were done without AI.
