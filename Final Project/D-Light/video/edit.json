@@ -1,95 +1,351 @@
 {
-  "footage": "footage",
-  "output": "D-Light-final.mp4",
-  "loudnorm": false,
-  "segments": [
-    {"kind": "title", "duration": 4.5, "kicker": "Interactive Device Design · Fall 2026",
-     "title": "D-Light", "body": "A sunflower powered by the sunlight you collect.",
-     "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
-     "fade_in": 0.6, "text_in": 0.2},
-
-    {"kind": "wide", "src": "D-Light-video/assets/user_flow.png", "duration": 7, "fit": "contain",
-     "kicker": "How it works", "title": "One day with D-Light",
-     "body": "Wear the badge, collect sunlight, dock it in the evening. The flower shows how you did."},
-
-    {"kind": "wide", "src": "WhatsApp Image 2026-12-09 at 16.56.39.jpeg", "duration": 6.5, "fit": "contain",
-     "kicker": "Design render", "title": "Inside the flower",
-     "body": "Servos move the head and leaves, an OLED shows its face, three proximity sensors watch the room, and a Raspberry Pi runs it all."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4", "in": 0.5, "out": 11.05, "volume": 0.9,
-     "fade_out": 0,
-     "kicker": "01 · Presence", "title": "It turns toward you",
-     "body": "Three proximity sensors on the pot tell it where you are."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4", "in": 11.05, "out": 29.8, "volume": 0.9,
-     "fade_in": 0, "voices": [[18.5, 21.0, "Sunflower"]],
-     "kicker": "01 · Presence", "title": "It follows the light",
-     "body": "Like a real sunflower, it turns toward a light source."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4", "in": 1.6, "out": 19.6, "volume": 0.9,
-     "fade_out": 0, "voices": [[0, 70, "Sunflower"]],
-     "kicker": "02 · Morning", "title": "A brand new day",
-     "body": "Take the badge off the dock when you head out. The flower notices and wishes you a sunny day."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4", "in": 24.5, "out": 62.6, "volume": 0.9,
-     "fade_in": 0, "voices": [[0, 70, "Sunflower"]],
-     "kicker": "02 · Morning", "title": "The morning briefing",
-     "body": "It reads today's forecast aloud, suggests the best time to catch some light, and sets the day's goal."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 0.0, "out": 15.45, "volume": 0.9,
-     "fade_in": 0, "fade_out": 0,
-     "kicker": "03 · Daytime", "title": "Wear the badge",
-     "body": "Its light and UV sensor logs your exposure while you go about your day."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 15.45, "out": 27.0, "volume": 0.9,
-     "fade_in": 0, "fade_out": 0,
-     "kicker": "04 · Evening", "title": "Dock it to feed the flower",
-     "body": "Back home, reconnect the badge on its magnetic cable. The day's records go to the sunflower and the dashboard."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 33.0, "out": 44.6, "volume": 0.9,
-     "fade_in": 0, "text_fade": false,
-     "kicker": "04 · Evening", "title": "Dock it to feed the flower",
-     "body": "Back home, reconnect the badge on its magnetic cable. The day's records go to the sunflower and the dashboard."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 47.7, "out": 69.2, "volume": 0.9,
-     "voices": [[47, 70, "Sunflower"]],
-     "kicker": "05 · Feeding", "title": "It eats your sunlight",
-     "body": "The flower reacts minute by minute as the data comes in, then sums up the day."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4", "in": 77.0, "out": 95.3, "volume": 0.9,
-     "voices": [[80, 90, "Sunflower"]],
-     "kicker": "06 · Joy", "title": "Sunshine on the badge",
-     "body": "Shine a light on the docked badge and the flower takes a dance break."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.40.05.mp4", "in": 4.5, "out": 28.8, "volume": 0.9, "fade_in": 0.15,
-     "voices": [[11.5, 16, "User"], [20, 28, "Sunflower"]],
-     "kicker": "07 · Conversation", "title": "Talk to the flower",
-     "body": "Double-press the knob and ask anything. It answers aloud, with live weather and your sunlight data."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.41.30.mp4", "in": 0.5, "out": 38.7, "volume": 0.9, "fade_out": 0.2,
-     "kicker": "08 · Vitamin D", "title": "A vitamin D check-in",
-     "body": "On the second Pi, the joystick sets up your profile: skin tone, how much skin the sun reaches, sunscreen and diet."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-09 at 16.41.51.mp4", "in": 0.0, "out": 18.0, "volume": 0.9, "fade_in": 0,
-     "voices": [[0, 20, "Sunflower"]],
-     "kicker": "08 · Vitamin D", "title": "Today's estimate",
-     "body": "The flower reports today's vitamin D and how to close the gap. A nudge, not a medical measurement."},
-
-    {"kind": "portrait", "src": "WhatsApp Video 2026-12-07 at 19.35.37.mp4", "in": 0.0, "out": 10.2, "volume": 0.5, "fade_in": 0,
-     "kicker": "09 · Showcase, Dec 7", "title": "Visitors tried it",
-     "body": "At the class showcase, people tried the badge, the flower and the game.",
-     "subs": [[0.0, 1.8, "There's a mini game too.", "Visitor · translated from Chinese"],
-              [1.9, 4.4, "And the sunflower turns along with it.", "Visitor · translated from Chinese"],
-              [4.7, 6.3, "Oh, it really does!", "Visitor · translated from Chinese"],
-              [6.8, 8.0, "No, I'm watching it.", "Visitor · translated from Chinese"],
-              [8.0, 9.6, "Don't look at it.", "Visitor · translated from Chinese"]]},
-
-    {"kind": "portrait", "src": "WhatsApp Image 2026-12-07 at 19.37.30.jpeg", "duration": 4,
-     "kicker": "09 · Showcase, Dec 7", "title": "Visitors tried it",
-     "body": "At the class showcase, people tried the badge, the flower and the game.", "text_fade": false},
-
-    {"kind": "title", "duration": 5, "title": "D-Light", "body": "Feed the flower. Get some sun.",
-     "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
-     "fade_out": 1.0}
-  ]
+ "footage": "footage",
+ "output": "D-Light-final.mp4",
+ "loudnorm": false,
+ "segments": [
+  {
+   "kind": "title",
+   "duration": 4.5,
+   "kicker": "Interactive Device Design · Fall 2026",
+   "title": "D-Light",
+   "body": "A sunflower powered by the sunlight you collect.",
+   "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
+   "fade_in": 0.6,
+   "text_in": 0.2
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4",
+   "in": 1.6,
+   "out": 19.6,
+   "volume": 0.9,
+   "fade_out": 0,
+   "voices": [
+    [
+     0,
+     70,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "01 · Morning",
+   "title": "A brand new day",
+   "body": "Take the badge off the dock when you head out. The flower notices and wishes you a sunny day."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.40.01.mp4",
+   "in": 24.5,
+   "out": 62.6,
+   "volume": 0.9,
+   "fade_in": 0,
+   "voices": [
+    [
+     0,
+     70,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "01 · Morning",
+   "title": "The morning briefing",
+   "body": "It reads today's forecast aloud, suggests the best time to catch some light, and sets the day's goal."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.40.05.mp4",
+   "in": 0.0,
+   "out": 28.8,
+   "volume": 0.9,
+   "fade_in": 0,
+   "voices": [
+    [
+     11.5,
+     16,
+     "User"
+    ],
+    [
+     20,
+     28,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "02 · Conversation",
+   "title": "Talk to the flower",
+   "body": "Double-press the knob and ask anything. It answers aloud, with live weather and your sunlight data."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4",
+   "in": 0.5,
+   "out": 11.05,
+   "volume": 0.9,
+   "fade_out": 0,
+   "kicker": "03 · Presence and light",
+   "title": "It turns toward you",
+   "body": "Three proximity sensors on the pot tell it where you are."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.40.12.mp4",
+   "in": 11.05,
+   "out": 29.8,
+   "volume": 0.9,
+   "fade_in": 0,
+   "voices": [
+    [
+     18.5,
+     21.0,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "03 · Presence and light",
+   "title": "It follows the light",
+   "body": "Like a real sunflower, it turns toward a light source."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4",
+   "in": 0.0,
+   "out": 15.45,
+   "volume": 0.9,
+   "fade_in": 0,
+   "fade_out": 0,
+   "kicker": "04 · The badge",
+   "title": "Wear the badge",
+   "body": "During the day, its light and UV sensor logs your exposure."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4",
+   "in": 15.45,
+   "out": 27.0,
+   "volume": 0.9,
+   "fade_in": 0,
+   "fade_out": 0,
+   "kicker": "04 · The badge",
+   "title": "Dock it in the evening",
+   "body": "Back home, reconnect it on its magnetic cable. The day's records go to the sunflower and the web dashboard."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4",
+   "in": 33.0,
+   "out": 44.6,
+   "volume": 0.9,
+   "fade_in": 0,
+   "text_fade": false,
+   "kicker": "04 · The badge",
+   "title": "Dock it in the evening",
+   "body": "Back home, reconnect it on its magnetic cable. The day's records go to the sunflower and the web dashboard."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4",
+   "in": 47.7,
+   "out": 69.2,
+   "volume": 0.9,
+   "voices": [
+    [
+     47,
+     70,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "04 · The badge",
+   "title": "It eats your sunlight",
+   "body": "The flower reacts minute by minute as the data comes in."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.39.51.mp4",
+   "in": 77.0,
+   "out": 95.3,
+   "volume": 0.9,
+   "voices": [
+    [
+     80,
+     90,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "04 · The badge",
+   "title": "Sunshine on the badge",
+   "body": "Shine a light on the docked badge: the flower takes a dance break, and the dashboard shows the light live."
+  },
+  {
+   "kind": "portrait",
+   "src": "step5.mp4",
+   "in": 0.0,
+   "out": 15.15,
+   "volume": 0.9,
+   "fade_in": 0,
+   "fade_out": 0.1,
+   "voices": [
+    [
+     0,
+     16,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "05 · Daily summary",
+   "title": "How today went",
+   "body": "With the data in, the flower compares the day with your goal and suggests when to catch light tomorrow."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.41.51.mp4",
+   "in": 0.0,
+   "out": 18.0,
+   "volume": 0.9,
+   "fade_in": 0,
+   "voices": [
+    [
+     0,
+     20,
+     "Sunflower"
+    ]
+   ],
+   "kicker": "06 · Vitamin D",
+   "title": "A vitamin D recommendation",
+   "body": "The flower reports today's vitamin D and how to close the gap. A nudge, not a medical measurement."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-09 at 16.41.30.mp4",
+   "in": 0.5,
+   "out": 38.7,
+   "volume": 0.9,
+   "fade_out": 0.2,
+   "kicker": "07 · New feature",
+   "title": "Your vitamin D profile",
+   "body": "On the second Pi, the joystick sets up your profile: skin tone, how much skin the sun reaches, sunscreen and diet."
+  },
+  {
+   "kind": "portrait",
+   "src": "step8.mp4",
+   "in": 0.0,
+   "out": 44.3,
+   "volume": 0.9,
+   "fade_in": 0,
+   "kicker": "08 · New feature",
+   "title": "Log what you eat",
+   "body": "Log today's vitamin D pill and meals with the joystick. The flower adds them to today's total.",
+   "subs": [
+    [
+     0.0,
+     4.6,
+     "Okay, it has the sunlight you have collected for today."
+    ],
+    [
+     4.6,
+     12.0,
+     "You can also log if you've taken a vitamin D pill today,"
+    ],
+    [
+     12.0,
+     17.2,
+     "and what type of food you've had today."
+    ],
+    [
+     18.7,
+     21.9,
+     "So let's say I have salmon for today."
+    ],
+    [
+     24.33,
+     28.43,
+     "Salmon, that's almost a whole day of vitamin D on one plate.",
+     "Sunflower"
+    ],
+    [
+     28.43,
+     30.5,
+     "Today's vitamin D is covered.",
+     "Sunflower"
+    ],
+    [
+     36.55,
+     43.0,
+     "So it will help me check if the vitamin D I have collected today is enough for me."
+    ]
+   ]
+  },
+  {
+   "kind": "wide",
+   "src": "D-Light-video/assets/user_flow.png",
+   "duration": 7,
+   "fit": "contain",
+   "kicker": "How it works",
+   "title": "One day with D-Light",
+   "body": "Wear the badge, collect sunlight, dock it in the evening. The flower shows how you did."
+  },
+  {
+   "kind": "wide",
+   "src": "WhatsApp Image 2026-12-09 at 16.56.39.jpeg",
+   "duration": 6.5,
+   "fit": "contain",
+   "kicker": "Design render",
+   "title": "Inside the flower",
+   "body": "Servos move the head and leaves, an OLED shows its face, three proximity sensors watch the room, and a Raspberry Pi runs it all."
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Video 2026-12-07 at 19.35.37.mp4",
+   "in": 0.0,
+   "out": 10.2,
+   "volume": 0.5,
+   "fade_in": 0,
+   "kicker": "Showcase, Dec 7",
+   "title": "Visitors tried it",
+   "body": "At the class showcase, people tried the badge, the flower and the game.",
+   "subs": [
+    [
+     0.0,
+     1.8,
+     "There's a mini game too.",
+     "Visitor · translated from Chinese"
+    ],
+    [
+     1.9,
+     4.4,
+     "And the sunflower turns along with it.",
+     "Visitor · translated from Chinese"
+    ],
+    [
+     4.7,
+     6.3,
+     "Oh, it really does!",
+     "Visitor · translated from Chinese"
+    ],
+    [
+     6.8,
+     8.0,
+     "No, I'm watching it.",
+     "Visitor · translated from Chinese"
+    ],
+    [
+     8.0,
+     9.6,
+     "Don't look at it.",
+     "Visitor · translated from Chinese"
+    ]
+   ]
+  },
+  {
+   "kind": "portrait",
+   "src": "WhatsApp Image 2026-12-07 at 19.37.30.jpeg",
+   "duration": 4,
+   "kicker": "Showcase, Dec 7",
+   "title": "Visitors tried it",
+   "body": "At the class showcase, people tried the badge, the flower and the game.",
+   "text_fade": false
+  },
+  {
+   "kind": "title",
+   "duration": 5,
+   "title": "D-Light",
+   "body": "Feed the flower. Get some sun.",
+   "credits": "Jiesen Huang   ·   Serena Tsai   ·   Yuge Xu   ·   Youzhu Jin   ·   Zijii Zhang   ·   Terence Zhang",
+   "fade_out": 1.0
+  }
+ ]
 }

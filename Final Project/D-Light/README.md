@@ -316,7 +316,7 @@ The initial sensor tests and data specification were the foundation for the next
 
 #### Enclosure
 
-The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`code/badge/enclosure/`](code/badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#8-final-design) from 1:43.
+The badge case and the cradle that holds the magnetic cable on the flower pot come from one parametric model, so the cable head and the badge's opening line up by construction ([`code/badge/enclosure/`](code/badge/enclosure/README.md)). The printed badge, with the flower-shaped lid, appears in the [final video](#8-final-design) from 1:58.
 
 ![D-Light badge in its 3D-printed enclosure, connected to the dock by a USB-C cable](images/badge-docked.jpg)
 
@@ -368,7 +368,7 @@ The final video, filmed with the finished prototype, is in [Section 8](#8-final-
 
 ### 4.3 Human Interaction Testing
 
-**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#8-final-design) (from 4:22) was filmed there. Photos, videos and results are in [Section 7](#7-test-with-users).
+**What we did:** At the final presentations on December 7, 2026, classmates and visitors tried the prototype themselves at our table: the badge, the sunflower and the web page. The showcase part of the [final video](#8-final-design) (from 5:26) was filmed there. Photos, videos and results are in [Section 7](#7-test-with-users).
 
 ---
 
@@ -535,25 +535,25 @@ After making these changes on December 9, we asked classmates to try the system 
 
 [![D-Light final video: the flower reacting as the docked badge sends in the day's sunlight](assets/video/d-light-final-poster.jpg)](assets/video/d-light-final.mp4)
 
-[Watch or download the MP4](assets/video/d-light-final.mp4) · 4:41 · 1920×1080 · original sound with English subtitles, no music
+[Watch or download the MP4](assets/video/d-light-final.mp4) · 5:45 · 1920×1080 · original sound with English subtitles, no music
 
-The video follows one day with D-Light. Most of it was filmed with the final prototype on December 9, 2026. The showcase part is from the class showcase on December 7. The sound is the original recording: a team member explains each feature, and the sunflower speaks for itself. The subtitles are burned in and labelled with who is speaking (the user or the sunflower). Visitors at the showcase spoke Chinese, so their lines are translated. Every cut falls in a pause, so no sentence is cut off.
+The video walks through D-Light in eight steps, in the order we demo it. It then closes with the daily user flow, the design render and the class showcase. Most of it was filmed with the final prototype on December 9, 2026. The showcase part is from the class showcase on December 7. The sound is the original recording: a team member explains each feature, and the sunflower speaks for itself. The subtitles are burned in and labelled with who is speaking (the user or the sunflower). Visitors at the showcase spoke Chinese, so their lines are translated. Every cut falls in a pause, so no sentence is cut off.
 
 | Time | Chapter | What you see |
 |---|---|---|
 | 0:00 | Title | |
-| 0:04 | One day with D-Light | The daily user flow poster |
-| 0:11 | Inside the flower | Exploded design render. The render shows a red pot; the built pot is blue. |
-| 0:18 | 01 · Presence | The head turns toward a hand, then follows a light like a real sunflower |
-| 0:47 | 02 · Morning | The badge comes off the dock, the flower wishes you a sunny day and reads the morning briefing: forecast, best time for sun, the day's goal |
-| 1:43 | 03 · Daytime | The flower-shaped badge logs light and UV while you wear it |
-| 1:58 | 04 · Evening | The badge goes back on its magnetic USB-C cable, and the day's records go to the flower and the web page |
-| 2:22 | 05 · Feeding | The flower reacts minute by minute as the data comes in, then sums up the day |
-| 2:43 | 06 · Joy | A light on the docked badge, and the flower takes a dance break |
-| 3:01 | 07 · Conversation | Double-press the knob and ask; the flower answers aloud with the live weather |
-| 3:26 | 08 · Vitamin D | The joystick on the second Pi sets skin tone, exposed skin, sunscreen and diet; the flower reports today's estimate |
-| 4:22 | 09 · Showcase, Dec 7 | Visitors trying the prototype |
-| 4:36 | End | |
+| 0:04 | 01 · Morning | The badge comes off the dock, the flower wishes you a sunny day and reads the morning briefing: forecast, best time for sun, the day's goal |
+| 1:00 | 02 · Conversation | Double-press the knob and ask; the flower answers aloud with the live weather |
+| 1:29 | 03 · Presence and light | The head turns toward a hand, then follows a light like a real sunflower |
+| 1:58 | 04 · The badge | Wear the badge during the day, dock it on its magnetic USB-C cable in the evening; the data goes to the flower and the web dashboard, and a light on the badge makes the flower dance |
+| 3:17 | 05 · Daily summary | The flower compares the day with your goal and suggests when to catch light tomorrow |
+| 3:32 | 06 · Vitamin D | The flower reports today's vitamin D and how to close the gap |
+| 3:50 | 07 · New feature: vitamin D profile | The joystick on the second Pi sets skin tone, exposed skin, sunscreen and diet |
+| 4:28 | 08 · New feature: food log | Log a vitamin D pill and meals; salmon covers the day |
+| 5:12 | How it works | The daily user flow poster |
+| 5:19 | Inside the flower | Exploded design render. The render shows a red pot; the built pot is blue. |
+| 5:26 | Showcase, Dec 7 | Visitors trying the prototype |
+| 5:40 | End | |
 
 The video was cut with ffmpeg. The edit list, build script, text renderer and subtitle scripts are in [`video/`](video/). `transcribe.py` transcribes the clips with Whisper and `make_subs.py` turns that transcript, corrected by hand, into subtitles. `check_cuts.py` and `verify_final.py` check that no cut lands inside a word.
 
