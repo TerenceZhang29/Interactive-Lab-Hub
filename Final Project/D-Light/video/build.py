@@ -75,6 +75,23 @@ def caption_below(seg, x, y, w):
     return items
 
 
+SUB_Y = 740  # subtitles in the portrait layout start here, under the text column
+
+
+def subtitle_items(seg, text, speaker=None):
+    """A subtitle, with an optional small speaker label (yellow for the flower) above it."""
+    if seg["kind"] != "portrait":
+        return [subtitle_item(seg, text)]
+    items = []
+    if speaker:
+        items.append({"type": "text", "text": speaker.upper(), "x": TEXT_X, "y": SUB_Y, "w": TEXT_W, "size": 18,
+                      "weight": "semibold", "tracking": 200,
+                      "color": ACCENT if speaker.lower() == "sunflower" else "#8E8E93"})
+    items.append({"type": "text", "text": text, "x": TEXT_X, "y": 12 if speaker else SUB_Y + 30,
+                  "flow": bool(speaker), "w": TEXT_W, "size": 32, "color": WHITE, "lineHeight": 1.35})
+    return items
+
+
 def subtitle_item(seg, text):
     kind = seg["kind"]
     if kind == "portrait":
@@ -127,7 +144,8 @@ def png_specs(seg, idx, tmp):
     subs = []
     for k, s in enumerate(seg.get("subs", [])):
         p = os.path.join(tmp, f"{idx:02d}_sub{k}.png")
-        specs.append({"out": p, "width": W, "height": H, "items": [subtitle_item(seg, s[2])]})
+        specs.append({"out": p, "width": W, "height": H,
+                      "items": subtitle_items(seg, s[2], s[3] if len(s) > 3 else None)})
         subs.append((float(s[0]), float(s[1]), p))
     return holes, base, text, subs, specs
 
@@ -206,7 +224,10 @@ def build_segment(seg, idx, footage, tmp, out, stills=False):
     n += 2
     chains.append(f"[{cur}][{bg_in}:v]overlay=0:0[b]")
     td = seg.get("text_in", 0.35)
-    chains.append(f"[{text_in}:v]format=rgba,fade=t=in:st={td}:d=0.6:alpha=1[tx]")
+    if seg.get("text_fade", True):
+        chains.append(f"[{text_in}:v]format=rgba,fade=t=in:st={td}:d=0.6:alpha=1[tx]")
+    else:  # continues the previous segment's text: no fade
+        chains.append(f"[{text_in}:v]format=rgba[tx]")
     chains.append("[b][tx]overlay=0:0[v0]")
     cur = "v0"
     for k, (a, b, p) in enumerate(subs):
@@ -217,8 +238,9 @@ def build_segment(seg, idx, footage, tmp, out, stills=False):
         cur = f"v{k + 1}"
         n += 1
     fin, fout = seg.get("fade_in", 0.3), seg.get("fade_out", 0.3)
-    chains.append(f"[{cur}]fade=t=in:st=0:d={fin},fade=t=out:st={max(dur - fout, 0):.3f}:d={fout},"
-                  f"format=yuv420p[vout]")
+    vf = [f"fade=t=in:st=0:d={fin}"] if fin > 0 else []
+    vf += [f"fade=t=out:st={max(dur - fout, 0):.3f}:d={fout}"] if fout > 0 else []
+    chains.append(f"[{cur}]" + ",".join(vf + ["format=yuv420p"]) + "[vout]")
     # audio
     keep_audio = clip and info["audio"] and not seg.get("mute") and speed == 1
     if keep_audio:
@@ -227,8 +249,10 @@ def build_segment(seg, idx, footage, tmp, out, stills=False):
         inputs += ["-f", "lavfi", "-t", f"{dur:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
         a = f"[{n}:a]"
         n += 1
-    chains.append(a + f"aresample=48000,aformat=channel_layouts=stereo,afade=t=in:st=0:d={fin},"
-                      f"afade=t=out:st={max(dur - fout, 0):.3f}:d={fout}[aout]")
+    af = ["aresample=48000", "aformat=channel_layouts=stereo"]
+    af += [f"afade=t=in:st=0:d={fin}"] if fin > 0 else []
+    af += [f"afade=t=out:st={max(dur - fout, 0):.3f}:d={fout}"] if fout > 0 else []
+    chains.append(a + ",".join(af) + "[aout]")
     if stills:
         run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(chains[:-1]), "-map", "[vout]",
              "-ss", "1.0", "-frames:v", "1", out.replace(".mp4", ".jpg")])
